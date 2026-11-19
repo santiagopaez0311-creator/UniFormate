@@ -1,17 +1,17 @@
 {
   "CSS-002": {
-    "occurrences": 2185,
+    "occurrences": 2279,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-09-21T04:26:11.543Z",
-    "last_seen": "2026-10-12T00:23:23.865Z"
+    "last_seen": "2026-11-19T19:36:08.043Z"
   },
   "CSS-003": {
-    "occurrences": 72,
+    "occurrences": 76,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-09-21T04:31:28.781Z",
-    "last_seen": "2026-10-12T00:23:23.868Z"
+    "last_seen": "2026-11-19T19:36:08.064Z"
   },
   "HTML-002": {
     "occurrences": 1,
@@ -42,11 +42,11 @@
     "last_seen": "2026-10-12T00:16:07.567Z"
   },
   "CSS-001": {
-    "occurrences": 9,
+    "occurrences": 13,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T03:11:38.656Z",
-    "last_seen": "2026-10-12T00:23:23.763Z"
+    "last_seen": "2026-11-19T19:36:07.484Z"
   },
   "REACT-003": {
     "occurrences": 66,
