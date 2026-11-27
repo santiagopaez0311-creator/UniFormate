@@ -35,24 +35,44 @@ const wa=e=>{let d=String(e.whatsapp||'').replace(/\D/g,'');if(d.length===10)d='
 if(page==='login'){
  bindTheme();
  const err=$('#l-err'),tabs=document.querySelectorAll('[data-tab]');
- const show=t=>{$('#login-form').hidden=t!=='login';$('#reg-form').hidden=t!=='reg';tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===t));err.textContent=''};
+ const rolSel=$('#rol-select'),empForm=$('#emp-form');
+ const rolActual=()=>rolSel?rolSel.value:'';
+ const show=t=>{const emp=rolActual()==='Empresa'&&!!empForm;
+  $('#login-form').hidden=t!=='login';
+  $('#reg-form').hidden=!(t==='reg'&&!emp);
+  if(empForm)empForm.hidden=!(t==='reg'&&emp);
+  tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===t));err.textContent=''};
  tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));show('login');
-  let rolSel='Cliente';
- const setRol=r=>{rolSel=r;
-  document.querySelectorAll('#roles [data-rol]').forEach(b=>b.classList.toggle('on',b.dataset.rol===r));
-  document.querySelector('[data-tab="reg"]').style.display=r==='Cliente'?'':'none';  // solo el aprendiz crea cuenta
-  if(r!=='Cliente')show('login')};
- document.querySelectorAll('#roles [data-rol]').forEach(b=>b.onclick=()=>setRol(b.dataset.rol));
+
+ /* Selector de rol: el administrador no tiene registro público */
+ const setRol=r=>{
+  if(r==='Visitante'){location.href=VIEW('index');return}
+  const regTab=document.querySelector('[data-tab="reg"]');
+  regTab.style.display=r==='Administrador'?'none':'';
+  regTab.textContent=(r==='Empresa'&&empForm)?'Registrar empresa':'Crear cuenta';
+  show('login')};
+ if(rolSel){rolSel.onchange=e=>setRol(e.target.value);rolSel.value='Cliente'}
  setRol('Cliente');
+
+ /* Login: cada cuenta entra por su rol y cae en su página */
  $('#login-form').onsubmit=async e=>{e.preventDefault();err.textContent='';
-  try{const r=await api('auth',{method:'POST',query:{accion:'login'},body:{correo:$('#l-mail').value,contrasena:$('#l-pass').value,rol:rolSel}});
-   location.href=VIEW(r.rol==='Cliente'?'index':'panel')}   // empresa y admin caen directo a su panel
+  try{const r=await api('auth',{method:'POST',query:{accion:'login'},body:{correo:$('#l-mail').value,contrasena:$('#l-pass').value,rol:rolActual()}});
+   location.href=VIEW(r.rol==='Cliente'?'index':'panel')}
   catch(x){err.textContent=x.message}};
-  const SOLO_LETRAS=/^\p{L}+(?:[ '-]\p{L}+)*$/u;
- $('#r-nombre').oninput=()=>{err.textContent=/[^\p{L} '-]/u.test($('#r-nombre').value)?'⚠ El nombre solo puede contener letras.':''};
+
+ /* Nombre: solo letras */
+ const SOLO_LETRAS=/^\p{L}+(?:[ '-]\p{L}+)*$/u,AVISO='⚠ El nombre solo puede contener letras.';
+ ['#r-nombre','#e-nombre'].forEach(s=>{const i=$(s);if(i)i.oninput=()=>{err.textContent=/[^\p{L} '-]/u.test(i.value)?AVISO:''}});
+
  $('#reg-form').onsubmit=async e=>{e.preventDefault();err.textContent='';
-  if(!SOLO_LETRAS.test($('#r-nombre').value.trim())){err.textContent='⚠ El nombre solo puede contener letras.';return}
+  if(!SOLO_LETRAS.test($('#r-nombre').value.trim())){err.textContent=AVISO;return}
   try{await api('auth',{method:'POST',query:{accion:'registro'},body:{nombre:$('#r-nombre').value,correo:$('#r-mail').value,telefono:$('#r-tel').value,contrasena:$('#r-pass').value}});location.href=VIEW('index')}
+  catch(x){err.textContent=x.message}};
+
+ if(empForm)empForm.onsubmit=async e=>{e.preventDefault();err.textContent='';
+  if(!SOLO_LETRAS.test($('#e-nombre').value.trim())){err.textContent=AVISO;return}
+  try{const r=await api('auth',{method:'POST',query:{accion:'registro_empresa'},body:{empresa:$('#e-empresa').value,nit:$('#e-nit').value,ubicacion:$('#e-ubic').value,whatsapp:$('#e-wa').value,nombre:$('#e-nombre').value,correo:$('#e-mail').value,contrasena:$('#e-pass').value}});
+   alert(r.mensaje);empForm.reset();show('login')}
   catch(x){err.textContent=x.message}};
  return;
 }
@@ -74,6 +94,7 @@ document.body.insertAdjacentHTML('afterbegin',`<header class="header"><div class
 <nav class="nav" id="nav" aria-label="Navegación principal"><ul class="nav-list">${perm.map(p=>`<li><a href="${VIEW(p)}" class="nav-link ${p===page?'active':''}">${p==='panel'?PANEL[u.rol]:LABEL[p]}</a></li>`).join('')}</ul></nav>
 <div class="header-actions"><form class="hdr-search" id="hs" role="search"><input id="hs-q" type="search" placeholder="Buscar uniformes..." aria-label="Buscar uniformes"></form>
 ${u?`<span class="user-chip"><i class="fa-solid fa-user"></i> ${esc(u.nombre)} · ${esc(u.rol)}</span>`:''}
+${u?'<button class="btn btn-sm btn-light" id="perfil-btn" type="button"><i class="fa-solid fa-user-pen"></i> Actualizar</button>':''}
 <button class="icon-btn" id="theme" type="button" aria-label="Cambiar tema claro u oscuro"><i class="fa-solid fa-moon"></i></button>
 ${u?'<button class="btn btn-sm btn-light" id="logout" type="button">Salir</button>':`<a class="btn btn-sm btn-light" href="${VIEW('login')}">Ingresar</a>`}
 <button class="icon-btn mobile-menu-btn" id="menu-toggle" type="button" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button></div></div></header>`);
@@ -83,6 +104,44 @@ if(u)$('#logout').onclick=async()=>{try{await api('auth',{method:'POST',query:{a
 $('#menu-toggle').onclick=()=>$('#nav').classList.toggle('open');
 $('#hs').onsubmit=e=>{e.preventDefault();const v=clean($('#hs-q').value);
  if(page==='index')document.dispatchEvent(new CustomEvent('uf-search',{detail:v}));else location.href=VIEW('index')+'?q='+encodeURIComponent(v)};
+
+/* ===== Actualizar mis datos (ver, editar, eliminar cuenta) ===== */
+if(u){
+ document.body.insertAdjacentHTML('beforeend',`<dialog id="perfil-dlg" class="perfil-dlg"><form id="perfil-form" novalidate>
+ <h3>Mis datos</h3>
+ <p class="error-message" id="perfil-err" role="alert"></p>
+ <div class="form-group"><label for="p-nombre">Nombre completo</label><input id="p-nombre" maxlength="100"></div>
+ <div class="form-group"><label for="p-mail">Correo</label><input id="p-mail" type="email" maxlength="100"></div>
+ <div class="form-group"><label for="p-tel">Teléfono</label><input id="p-tel" type="tel" maxlength="20"></div>
+ <div class="form-group"><label for="p-new">Nueva contraseña (vacío = no cambiar)</label><input id="p-new" type="password" autocomplete="new-password" maxlength="72"></div>
+ <div class="form-group"><label for="p-pass">Contraseña actual (obligatoria)</label><input id="p-pass" type="password" autocomplete="current-password"></div>
+ <p><small>Tu rol: <strong>${esc(u.rol)}</strong></small></p>
+ <button class="btn btn-sm">Guardar cambios</button>
+ <button class="btn btn-sm btn-light" type="button" id="perfil-cerrar">Cerrar</button>
+ ${u.rol==='Cliente'?'<button class="btn btn-sm btn-danger" type="button" id="perfil-borrar">Eliminar mi cuenta</button>':''}
+ </form></dialog>`);
+ const dlg=$('#perfil-dlg'),pe=$('#perfil-err');
+ $('#perfil-btn').onclick=async()=>{pe.textContent='';
+  try{const d=await api('auth',{query:{accion:'perfil'}});
+   $('#p-nombre').value=d.nombre;$('#p-mail').value=d.correo;$('#p-tel').value=d.telefono||'';
+   $('#p-new').value='';$('#p-pass').value='';dlg.showModal()}
+  catch(x){alert(x.message)}};
+ $('#perfil-cerrar').onclick=()=>dlg.close();
+ $('#perfil-form').onsubmit=async e=>{e.preventDefault();pe.textContent='';
+  const nombre=$('#p-nombre').value.replace(/\s+/g,' ').trim();
+  if(!/^\p{L}+(?:[ '-]\p{L}+)*$/u.test(nombre))return pe.textContent='⚠ El nombre solo puede contener letras.';
+  if(!$('#p-pass').value)return pe.textContent='Escribe tu contraseña actual para guardar.';
+  try{await api('auth',{method:'POST',query:{accion:'actualizar'},body:{nombre,correo:$('#p-mail').value.trim(),telefono:$('#p-tel').value.trim(),contrasena_nueva:$('#p-new').value,contrasena_actual:$('#p-pass').value}});
+   location.reload()}
+  catch(x){pe.textContent=x.message}};
+ const bor=$('#perfil-borrar');
+ if(bor)bor.onclick=async()=>{pe.textContent='';
+  const p=$('#p-pass').value;
+  if(!p)return pe.textContent='Escribe tu contraseña actual para eliminar tu cuenta.';
+  if(!confirm('¿Eliminar tu cuenta definitivamente? También se borrarán tus reseñas.'))return;
+  try{await api('auth',{method:'POST',query:{accion:'eliminar_cuenta'},body:{contrasena_actual:p}});location.href=VIEW('index')}
+  catch(x){pe.textContent=x.message}};
+}
 
 /* ===== CRUD genérico (panel). Cada módulo define load/save/remove contra la API ===== */
 function crud(el,o){
