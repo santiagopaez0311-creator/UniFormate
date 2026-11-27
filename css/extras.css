@@ -33,9 +33,40 @@ td .btn-sm{margin:0}
 .role-card small{opacity:.7;font-size:.75rem}
 .role-card.on,.role-card:hover{border-color:#39a900;background:rgba(57,169,0,.1)}
 
-.perfil-dlg{border:none;border-radius:14px;padding:20px;max-width:420px;width:92%;background:#fff;color:#111;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+/* ===== Ventana "Mi perfil": centrada y con animación a los lados ===== */
+.perfil-dlg{position:fixed;inset:0;margin:auto;height:fit-content;max-height:92vh;width:92%;max-width:440px;padding:0;border:none;border-radius:16px;overflow:visible;background:#fff;color:#111;box-shadow:0 0 0 2px rgba(57,169,0,.45),0 24px 70px rgba(0,0,0,.5)}
 [data-theme="dark"] .perfil-dlg{background:#1f2937;color:#f3f4f6}
-.perfil-dlg::backdrop{background:rgba(0,0,0,.5)}
+.perfil-dlg[open]{animation:uf-entra .35s cubic-bezier(.2,.9,.3,1.2)}
+.perfil-dlg::backdrop{background:radial-gradient(circle at center,rgba(0,145,63,.4),rgba(0,0,0,.7));animation:uf-fade .3s ease}
+#perfil-form{padding:22px;max-height:calc(92vh - 4px);overflow-y:auto;border-top:5px solid #39a900;border-radius:16px}
+#perfil-form h3{margin:0 0 4px;color:#39a900}
 .perfil-dlg .btn{margin-top:8px}
+.perfil-lado{position:absolute;top:0;bottom:0;width:54px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;font-size:1.6rem;color:#7ddc4a;pointer-events:none}
+.perfil-lado.izq{right:100%;margin-right:10px}
+.perfil-lado.der{left:100%;margin-left:10px}
+.perfil-lado i{animation:uf-flota 3s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(57,169,0,.8))}
+.perfil-lado i:nth-child(2){animation-delay:.6s}
+.perfil-lado i:nth-child(3){animation-delay:1.2s}
+.perfil-lado.der i{animation-direction:reverse}
+@keyframes uf-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes uf-entra{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes uf-fade{from{opacity:0}to{opacity:1}}
+@media (max-width:640px){.perfil-lado{display:none}}
 
 [hidden]{display:none !important}
+
+.field-error{display:block;margin-top:4px;color:#e5484d;font-size:.85rem}
+.field-error[hidden]{display:none}
+.form-group input.invalid{border-color:#e5484d}
+[hidden]{display:none !important}
+
+/* ===== Header: más espacio entre elementos ===== */
+.header-container{display:flex;align-items:center;justify-content:space-between;gap:28px;padding-top:12px;padding-bottom:12px}
+.brand{flex:0 0 auto;margin-right:8px}
+.nav-list{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.nav-link{display:inline-block;padding:9px 16px;border-radius:999px;white-space:nowrap}
+.header-actions{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.header-actions .btn{white-space:nowrap}
+.hdr-search input{width:190px;max-width:100%}
+.user-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:901px) and (max-width:1180px){.header-container{flex-wrap:wrap;row-gap:10px}.hdr-search input{width:150px}}

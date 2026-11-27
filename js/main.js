@@ -31,84 +31,40 @@ const bindTheme=()=>{const b=$('#theme');if(!b)return;paint(root.dataset.theme);
 const PRENDAS=['Overol','Chaqueta','Bata','Pantalón','Botas','Camisa'],PROGS=['ADSO','Salud','Mantenimiento','General'],CALIDADES=['Standard','Alta','Premium'];
 const wa=e=>{let d=String(e.whatsapp||'').replace(/\D/g,'');if(d.length===10)d='57'+d;return d?`https://wa.me/${d}?text=${encodeURIComponent('Hola '+e.nombre+', vi sus uniformes en UniFormate y quiero cotizar.')}`:'#'};
 
-/* ===== LOGIN / REGISTRO ===== */
-if(page==='login'){
- bindTheme();
- const err=$('#l-err'),tabs=document.querySelectorAll('[data-tab]');
- const rolSel=$('#rol-select'),empForm=$('#emp-form');
- const rolActual=()=>rolSel?rolSel.value:'';
- const show=t=>{const emp=rolActual()==='Empresa'&&!!empForm;
-  $('#login-form').hidden=t!=='login';
-  $('#reg-form').hidden=!(t==='reg'&&!emp);
-  if(empForm)empForm.hidden=!(t==='reg'&&emp);
-  tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===t));err.textContent=''};
- tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));show('login');
-
- /* Selector de rol: el administrador no tiene registro público */
- const setRol=r=>{
-  if(r==='Visitante'){location.href=VIEW('index');return}
-  const regTab=document.querySelector('[data-tab="reg"]');
-  regTab.style.display=r==='Administrador'?'none':'';
-  regTab.textContent=(r==='Empresa'&&empForm)?'Registrar empresa':'Crear cuenta';
-  show('login')};
- if(rolSel){rolSel.onchange=e=>setRol(e.target.value);rolSel.value='Cliente'}
- setRol('Cliente');
-
- /* Login: cada cuenta entra por su rol y cae en su página */
- $('#login-form').onsubmit=async e=>{e.preventDefault();err.textContent='';
-  try{const r=await api('auth',{method:'POST',query:{accion:'login'},body:{correo:$('#l-mail').value,contrasena:$('#l-pass').value,rol:rolActual()}});
-   location.href=VIEW(r.rol==='Cliente'?'index':'panel')}
-  catch(x){err.textContent=x.message}};
-
- /* Nombre: solo letras */
- const SOLO_LETRAS=/^\p{L}+(?:[ '-]\p{L}+)*$/u,AVISO='⚠ El nombre solo puede contener letras.';
- ['#r-nombre','#e-nombre'].forEach(s=>{const i=$(s);if(i)i.oninput=()=>{err.textContent=/[^\p{L} '-]/u.test(i.value)?AVISO:''}});
-
- $('#reg-form').onsubmit=async e=>{e.preventDefault();err.textContent='';
-  if(!SOLO_LETRAS.test($('#r-nombre').value.trim())){err.textContent=AVISO;return}
-  try{await api('auth',{method:'POST',query:{accion:'registro'},body:{nombre:$('#r-nombre').value,correo:$('#r-mail').value,telefono:$('#r-tel').value,contrasena:$('#r-pass').value}});location.href=VIEW('index')}
-  catch(x){err.textContent=x.message}};
-
- if(empForm)empForm.onsubmit=async e=>{e.preventDefault();err.textContent='';
-  if(!SOLO_LETRAS.test($('#e-nombre').value.trim())){err.textContent=AVISO;return}
-  try{const r=await api('auth',{method:'POST',query:{accion:'registro_empresa'},body:{empresa:$('#e-empresa').value,nit:$('#e-nit').value,ubicacion:$('#e-ubic').value,whatsapp:$('#e-wa').value,nombre:$('#e-nombre').value,correo:$('#e-mail').value,contrasena:$('#e-pass').value}});
-   alert(r.mensaje);empForm.reset();show('login')}
-  catch(x){err.textContent=x.message}};
- return;
-}
+/* ===== LOGIN: la lógica de esta pantalla vive en js/login.js ===== */
+if(page==='login'){bindTheme();return}
 
 /* ===== Permisos de navegación por rol (el servidor también las protege) ===== */
 const PAGES={
  anon:['index','comparador','empresas','resenas','nosotros','contacto'],
- Cliente:['index','comparador','empresas','resenas','nosotros','contacto'],
+ Cliente:['index','comparador','empresas','resenas','nosotros','contacto','panel'],
  Empresa:['index','comparador','empresas','resenas','panel'],
  Administrador:['index','comparador','empresas','resenas','nosotros','contacto','panel']};
 const LABEL={index:'Catálogo',comparador:'Comparador',empresas:'Empresas',nosotros:'Nosotros',contacto:'Contáctanos',resenas:'Reseñas'};
-const PANEL={Empresa:'Mi empresa',Administrador:'Administración'};
+const PANEL={Cliente:'Mis reseñas',Empresa:'Mi empresa',Administrador:'Administración'};
 const DESC={Cliente:'Compara uniformes y deja tus reseñas.',Empresa:'Actualiza tus prendas, precios y datos de contacto en tu panel.',Administrador:'Gestiona usuarios, empresas y prendas, y modera reseñas.'};
 const perm=PAGES[u?u.rol:'anon'];
 
 /* ===== Encabezado y pie ===== */
 document.body.insertAdjacentHTML('afterbegin',`<header class="header"><div class="container header-container">
 <a href="${VIEW('index')}" class="brand"><div class="brand-logo"><img src="${BASE}/public/img/logo-uniformate-web.png" alt="Logo UniFormate"></div><div class="brand-text"><div class="brand-title">UniFormate</div><div class="brand-subtitle">SENA UNIFORMES</div></div></a>
-<nav class="nav" id="nav" aria-label="Navegación principal"><ul class="nav-list">${perm.map(p=>`<li><a href="${VIEW(p)}" class="nav-link ${p===page?'active':''}">${p==='panel'?PANEL[u.rol]:LABEL[p]}</a></li>`).join('')}</ul></nav>
+<nav class="nav" id="nav" aria-label="Navegación principal"><ul class="nav-list">${perm.map(p=>`<li><a href="${VIEW(p)}" class="nav-link ${p===page?'active':''}">${p==='panel'?(u?PANEL[u.rol]:'Panel'):LABEL[p]}</a></li>`).join('')}</ul></nav>
 <div class="header-actions"><form class="hdr-search" id="hs" role="search"><input id="hs-q" type="search" placeholder="Buscar uniformes..." aria-label="Buscar uniformes"></form>
-${u?`<span class="user-chip"><i class="fa-solid fa-user"></i> ${esc(u.nombre)} · ${esc(u.rol)}</span>`:''}
-${u?'<button class="btn btn-sm btn-light" id="perfil-btn" type="button"><i class="fa-solid fa-user-pen"></i> Actualizar</button>':''}
+${u?`<span class="user-chip"><i class="fa-solid fa-user"></i> ${esc(u.nombre.split(' ')[0])} · ${esc(u.rol==='Cliente'?'Aprendiz':u.rol)}</span>`:''}
+${u?'<button class="btn btn-sm btn-light" id="perfil-btn" type="button"><i class="fa-solid fa-user-pen"></i> Mi perfil</button>':''}
 <button class="icon-btn" id="theme" type="button" aria-label="Cambiar tema claro u oscuro"><i class="fa-solid fa-moon"></i></button>
 ${u?'<button class="btn btn-sm btn-light" id="logout" type="button">Salir</button>':`<a class="btn btn-sm btn-light" href="${VIEW('login')}">Ingresar</a>`}
 <button class="icon-btn mobile-menu-btn" id="menu-toggle" type="button" aria-label="Abrir menú"><i class="fa-solid fa-bars"></i></button></div></div></header>`);
 document.body.insertAdjacentHTML('beforeend','<footer class="footer"><div class="container footer-content"><div class="logo-name">UniFormate</div><p class="copyright">© 2026 UniFormate. Todos los derechos reservados.</p></div></footer>');
 bindTheme();
-if(u)$('#logout').onclick=async()=>{try{await api('auth',{method:'POST',query:{accion:'logout'}})}catch{}sessionStorage.removeItem('uf_cmp');location.href=VIEW('index')};
-$('#menu-toggle').onclick=()=>$('#nav').classList.toggle('open');
+if(u)$('#logout').onclick=async()=>{try{await api('auth',{method:'POST',query:{accion:'logout'}})}catch{}sessionStorage.removeItem('uf_cmp');location.replace(VIEW('index')+'?t='+Date.now())};$('#menu-toggle').onclick=()=>$('#nav').classList.toggle('open');
 $('#hs').onsubmit=e=>{e.preventDefault();const v=clean($('#hs-q').value);
  if(page==='index')document.dispatchEvent(new CustomEvent('uf-search',{detail:v}));else location.href=VIEW('index')+'?q='+encodeURIComponent(v)};
 
 /* ===== Actualizar mis datos (ver, editar, eliminar cuenta) ===== */
 if(u){
- document.body.insertAdjacentHTML('beforeend',`<dialog id="perfil-dlg" class="perfil-dlg"><form id="perfil-form" novalidate>
- <h3>Mis datos</h3>
+ document.body.insertAdjacentHTML('beforeend',`<dialog id="perfil-dlg" class="perfil-dlg"><div class="perfil-lado izq" aria-hidden="true"><i class="fa-solid fa-shirt"></i><i class="fa-solid fa-scissors"></i><i class="fa-solid fa-tags"></i></div><div class="perfil-lado der" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-user-graduate"></i><i class="fa-solid fa-shield-halved"></i></div><form id="perfil-form" novalidate>
+ <h3>Mi perfil</h3><p><small>Aquí puedes actualizar tu nombre, correo o contraseña.</small></p> 
  <p class="error-message" id="perfil-err" role="alert"></p>
  <div class="form-group"><label for="p-nombre">Nombre completo</label><input id="p-nombre" maxlength="100"></div>
  <div class="form-group"><label for="p-mail">Correo</label><input id="p-mail" type="email" maxlength="100"></div>
@@ -126,7 +82,7 @@ if(u){
    $('#p-nombre').value=d.nombre;$('#p-mail').value=d.correo;$('#p-tel').value=d.telefono||'';
    $('#p-new').value='';$('#p-pass').value='';dlg.showModal()}
   catch(x){alert(x.message)}};
- $('#perfil-cerrar').onclick=()=>dlg.close();
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()}); 
  $('#perfil-form').onsubmit=async e=>{e.preventDefault();pe.textContent='';
   const nombre=$('#p-nombre').value.replace(/\s+/g,' ').trim();
   if(!/^\p{L}+(?:[ '-]\p{L}+)*$/u.test(nombre))return pe.textContent='⚠ El nombre solo puede contener letras.';
@@ -188,7 +144,8 @@ const PG={
  async index(){
   const q=$('#q'),pr=$('#prog'),box=$('#lista');
   q.value=clean(new URLSearchParams(location.search).get('q')||'');
-  $('#welcome').innerHTML=u?`Hola, <strong>${esc(u.nombre)}</strong> (${esc(u.rol)}). ${DESC[u.rol]}`:`Estás viendo UniFormate como visitante. <a href="${VIEW('login')}">Ingresa o crea tu cuenta</a> para dejar reseñas.`;
+    $('#welcome').innerHTML=u?`Hola, <strong>${esc(u.nombre)}</strong> (${esc(u.rol)}). ${DESC[u.rol]} <button class="btn btn-sm" id="welcome-perfil" type="button"><i class="fa-solid fa-user-pen"></i> Actualizar mis datos</button>`:`Estás viendo UniFormate como visitante. <a href="${VIEW('login')}">Ingresa o crea tu cuenta</a> para dejar reseñas.`;
+  const wp=$('#welcome-perfil');if(wp)wp.onclick=()=>$('#perfil-btn').click();
   let sel=JSON.parse(sessionStorage.getItem('uf_cmp')||'[]');
   const bar=()=>{const b=$('#cmp-bar');b.hidden=!sel.length;b.innerHTML=`${sel.length} empresa(s) seleccionada(s). ${sel.length>=2?`<a class="btn btn-sm" href="${VIEW('comparador')}">Ir al comparador</a>`:'Selecciona al menos 2 para comparar.'}`};
   const EMP={};
@@ -286,32 +243,58 @@ const PG={
 
  /* Reseñas (1-5 estrellas; una por empresa, regla de la BD) */
  async resenas(){
-  let fe=+new URLSearchParams(location.search).get('e')||0;
+  let fe=+new URLSearchParams(location.search).get('e')||0,editId=0,RS=[];
   const EMP=await api('empresas'),fs=$('#fil'),opts=EMP.map(e=>`<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
   fs.innerHTML='<option value="0">Todas las empresas</option>'+opts;fs.value=fe;
+  const esCliente=!!u&&u.rol==='Cliente';
   const can=r=>u&&(u.rol==='Administrador'||r.autorId===u.id);
+  const mia=r=>esCliente&&r.autorId===u.id;
+  const f=$('#review-form'),fb=$('#form-feedback'),err=$('#r-err'),btn=f?f.querySelector('button'):null;
   const list=async()=>{
-   const rs=await api('calificaciones',{query:{empresa:fe}});
-   $('#cards').innerHTML=rs.map(r=>`<div class="user-review"><div class="review-user-header"><strong>${esc(r.nombre)} <small>→ ${esc(r.empresa)}</small></strong><div class="stars" aria-label="${r.rating} estrellas">${stars(r.rating)}</div></div><p>${esc(r.texto)}</p><p>${esc(r.fecha)}${can(r)?` · <button class="btn btn-sm btn-danger" data-d="${r.id}">Eliminar</button>`:''}</p></div>`).join('')||'<p>Aún no hay reseñas.</p>';
+   RS=await api('calificaciones',{query:{empresa:fe}});
+   $('#cards').innerHTML=RS.map(r=>`<div class="user-review"><div class="review-user-header"><strong>${esc(r.nombre)} <small>→ ${esc(r.empresa)}</small></strong><div class="stars" aria-label="${r.rating} estrellas">${stars(r.rating)}</div></div><p>${esc(r.texto)}</p><p>${esc(r.fecha)}${mia(r)?` · <button class="btn btn-sm btn-light" data-e="${r.id}">Editar</button>`:''}${can(r)?` · <button class="btn btn-sm btn-danger" data-d="${r.id}">Eliminar</button>`:''}</p></div>`).join('')||'<p>Aún no hay reseñas.</p>';
   };
+  const salir=()=>{editId=0;if(!f)return;f.reset();$('#r-emp').disabled=false;btn.textContent='Enviar reseña'};
+  const editar=id=>{const r=RS.find(x=>x.id===id);if(!r)return;
+   editId=id;$('#r-emp').value=r.empresaId;$('#r-emp').disabled=true;
+   const st=f.querySelector(`input[name=star][value="${r.rating}"]`);if(st)st.checked=true;
+   $('#r-txt').value=r.texto;btn.textContent='Guardar cambios';
+   err.textContent='';fb.className='form-feedback';fb.textContent='Estás editando tu reseña.';
+   $('#form-box').scrollIntoView({behavior:'smooth'})};
   fs.onchange=()=>{fe=+fs.value;list()};
-  $('#cards').onclick=async e=>{const id=+e.target.dataset.d;
-   if(id&&confirm('¿Eliminar esta reseña?')){try{await api('calificaciones',{method:'DELETE',query:{id}});list()}catch(x){alert(x.message)}}};
+  $('#cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.e)return editar(+b.dataset.e);
+   const id=+b.dataset.d;
+   if(id&&confirm('¿Eliminar esta reseña?')){try{await api('calificaciones',{method:'DELETE',query:{id}});if(editId===id)salir();list()}catch(x){alert(x.message)}}};
   await list();
-  if(!u||u.rol!=='Cliente'){
+  if(!esCliente){
    $('#form-box').innerHTML=u?'<p>Solo los aprendices (rol Cliente) pueden dejar reseñas.</p>':`<p><a href="${VIEW('login')}">Inicia sesión</a> para dejar tu reseña.</p>`;return}
-  const f=$('#review-form'),fb=$('#form-feedback'),err=$('#r-err');
   $('#r-emp').innerHTML=opts;if(fe)$('#r-emp').value=fe;
   f.onsubmit=async e=>{e.preventDefault();err.textContent='';fb.className='form-feedback';fb.textContent='';
    const st=f.querySelector('input[name=star]:checked');
    if(!st)return err.textContent='Elige una calificación de 1 a 5 estrellas.';
-   try{await api('calificaciones',{method:'POST',body:{id_empresa:+$('#r-emp').value,puntuacion:+st.value,comentario:clean($('#r-txt').value)}});
-    f.reset();fb.className='form-feedback success';fb.textContent='¡Gracias por tu reseña!';list()}
+   const texto=clean($('#r-txt').value);
+   if(texto.length<10)return err.textContent='El comentario debe tener al menos 10 caracteres.';
+   try{
+    if(editId)await api('calificaciones',{method:'PUT',query:{id:editId},body:{puntuacion:+st.value,comentario:texto}});
+    else await api('calificaciones',{method:'POST',body:{id_empresa:+$('#r-emp').value,puntuacion:+st.value,comentario:texto}});
+    const edito=!!editId;salir();fb.className='form-feedback success';fb.textContent=edito?'Reseña actualizada.':'¡Gracias por tu reseña!';list()}
    catch(x){err.textContent=x.message}};
  },
 
  /* Panel: CRUD real contra la API según el rol */
  async panel(){
+    if(u.rol==='Cliente'){
+   const EMP=await api('empresas'),empOpts=EMP.map(e=>[e.id,e.nombre]);
+   const estrellas=[5,4,3,2,1].map(n=>[n,'★'.repeat(n)+'☆'.repeat(5-n)+` (${n})`]);
+   const mias={title:'Mis reseñas',
+    load:async()=>(await api('calificaciones')).filter(r=>r.autorId===u.id).map(r=>({...r,id_empresa:r.empresaId,puntuacion:r.rating,comentario:r.texto})),
+    cols:[{label:'Empresa',fmt:r=>esc(r.empresa)},{label:'Calificación',fmt:r=>stars(r.rating)},{label:'Comentario',fmt:r=>esc(r.texto)},{k:'fecha',label:'Fecha'}],
+    fields:[{k:'id_empresa',label:'Empresa (al editar no se cambia)',options:empOpts,num:1},{k:'puntuacion',label:'Calificación',options:estrellas,num:1},{k:'comentario',label:'Comentario (mínimo 10 caracteres)'}],
+    add:true,edit:true,del:true,
+    save:(v,id)=>api('calificaciones',{method:id?'PUT':'POST',query:id?{id}:{},body:v}),
+    remove:id=>api('calificaciones',{method:'DELETE',query:{id}})};
+   $('#tabs').innerHTML='';crud($('#tab'),mias);return}
   const A=u.rol==='Administrador',own=u.rol==='Empresa';
   const opt=a=>a.map(x=>[x,x]),YN=[[1,'Sí'],[0,'No']];
   if(own&&!u.empresa_id){$('#tab').innerHTML='<p class="no-results">Tu usuario no tiene una empresa asignada. Pídele al administrador que la cree.</p>';return}

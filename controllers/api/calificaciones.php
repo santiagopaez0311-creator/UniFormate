@@ -1,5 +1,6 @@
 <?php
-// GET ?empresa=ID  |  POST {id_empresa, puntuacion, comentario} (Cliente)  |  DELETE ?id=
+// GET ?empresa=ID  |  POST {id_empresa, puntuacion, comentario} (Cliente)
+// PUT ?id= {puntuacion, comentario} (Cliente, solo la suya)  |  DELETE ?id=
 require_once __DIR__ . '/../../Config/helpers.php';
 
 $SEL = "SELECT c.id_calificacion AS id, c.id_usuario AS autorId, u.nombre, c.id_empresa AS empresaId, e.nombre_empresa AS empresa,
@@ -42,12 +43,37 @@ try {
                     ->execute([$u['id'], $idEmp, $punt, $com]);
             } catch (PDOException $e) {
                 if (str_contains($e->getMessage(), '1062')) {
-                    fallar('Ya calificaste esta empresa. Elimina tu reseña anterior si quieres cambiarla.', 409);
+                    fallar('Ya calificaste esta empresa. Edita tu reseña anterior en lugar de crear otra.', 409);
                 }
                 throw $e;
             }
             registrar_actividad($pdo, $u['id'], 'RESENA_CREAR', "Empresa #$idEmp: $punt estrellas");
             responder(['mensaje' => 'Reseña guardada'], 201);
+
+        case 'PUT':
+            $u = exigir_api(['Cliente']);
+            $id = (int)($_GET['id'] ?? 0);
+            $d = entrada();
+            $punt = (int)($d['puntuacion'] ?? 0);
+            $com = limpiar($d['comentario'] ?? '', 500);
+            if ($punt < 1 || $punt > 5) {
+                fallar('Elige una calificación de 1 a 5 estrellas.', 422);
+            }
+            if (mb_strlen($com) < 10) {
+                fallar('El comentario debe tener al menos 10 caracteres.', 422);
+            }
+            $s = $pdo->prepare('SELECT id_usuario FROM calificacion WHERE id_calificacion = ?');
+            $s->execute([$id]);
+            $autor = $s->fetchColumn();
+            if ($autor === false) {
+                fallar('Reseña no encontrada.', 404);
+            }
+            if ((int)$autor !== (int)$u['id']) {
+                fallar('Solo puedes editar tus propias reseñas.', 403);
+            }
+            $pdo->prepare('UPDATE calificacion SET puntuacion = ?, comentario = ? WHERE id_calificacion = ?')->execute([$punt, $com, $id]);
+            registrar_actividad($pdo, $u['id'], 'RESENA_EDITAR', "Reseña #$id");
+            responder(['mensaje' => 'Reseña actualizada']);
 
         case 'DELETE':
             $u = exigir_api(['Cliente', 'Administrador']);
@@ -58,7 +84,7 @@ try {
             if ($autor === false) {
                 fallar('Reseña no encontrada.', 404);
             }
-            if ($u['rol'] !== 'Administrador' && (int)$autor !== $u['id']) {
+            if ($u['rol'] !== 'Administrador' && (int)$autor !== (int)$u['id']) {
                 fallar('Solo puedes eliminar tus propias reseñas.', 403);
             }
             $pdo->prepare('DELETE FROM calificacion WHERE id_calificacion = ?')->execute([$id]);

@@ -1,0 +1,76 @@
+/* css/ui.css · ajustes de interfaz: header y ventana "Mi perfil"
+   Se carga después de styles.css y extras.css */
+
+/* ===== Header con aire (solo escritorio; el menú del celular no se toca) ===== */
+@media (min-width:901px){
+ .header-container{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:24px !important;padding-top:12px !important;padding-bottom:12px !important}
+ .brand{flex:0 0 auto !important}
+ .nav{flex:1 1 auto !important;min-width:0 !important}
+ .nav-list{display:flex !important;align-items:center !important;justify-content:center !important;gap:6px !important;flex-wrap:wrap !important;margin:0 !important;padding:0 !important}
+ .nav-link{display:inline-block !important;padding:9px 14px !important;white-space:nowrap !important;line-height:1.2 !important}
+}
+.header-actions{display:flex !important;align-items:center !important;gap:12px !important}
+.header-actions .btn,.header-actions .icon-btn{white-space:nowrap !important;flex:0 0 auto !important}
+.hdr-search input{width:170px !important;max-width:100% !important}
+.user-chip{display:inline-block !important;white-space:nowrap !important;max-width:190px !important;overflow:hidden !important;text-overflow:ellipsis !important;padding:7px 14px !important}
+@media (min-width:901px) and (max-width:1500px){.nav-link{padding:8px 10px !important}.hdr-search input{width:140px !important}.user-chip{max-width:150px !important}}
+@media (max-width:1280px){.hdr-search{display:none !important}}
+@media (max-width:1100px){.user-chip{display:none !important}}
+
+/* ===== Ventana "Mi perfil": centrada, con borde animado y iconos a los lados ===== */
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+.perfil-dlg{position:fixed !important;inset:0 !important;margin:auto !important;height:fit-content !important;max-height:92vh !important;width:92% !important;max-width:440px !important;padding:0 !important;border:none !important;overflow:visible !important;background:transparent !important;box-shadow:none !important;color:#111}
+[data-theme="dark"] .perfil-dlg{background:transparent !important;color:#f3f4f6}
+.perfil-dlg[open]{animation:uf-entra .4s cubic-bezier(.2,.9,.3,1.2)}
+.perfil-dlg::backdrop{background:radial-gradient(circle at center,rgba(0,145,63,.45),rgba(0,0,0,.75));animation:uf-fade .3s ease}
+/* borde verde que gira alrededor + resplandor */
+.perfil-dlg::before,.perfil-dlg::after{content:"";position:absolute;inset:-3px;border-radius:19px;z-index:-1;background:conic-gradient(from var(--ang),#39a900,#00913f,#b8f08c,#00913f,#39a900);animation:uf-gira 4s linear infinite}
+.perfil-dlg::after{filter:blur(16px);opacity:.7}
+#perfil-form{position:relative;padding:22px;max-height:calc(92vh - 6px);overflow-y:auto;border-radius:16px;background:#fff;color:#111}
+[data-theme="dark"] #perfil-form{background:#1f2937;color:#f3f4f6}
+#perfil-form h3{margin:0 0 4px;color:#39a900}
+.perfil-dlg .btn{margin-top:8px}
+/* iconos que flotan a los lados */
+.perfil-lado{position:absolute;top:0;bottom:0;width:54px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;font-size:1.6rem;color:#7ddc4a;pointer-events:none}
+.perfil-lado.izq{right:100%;margin-right:12px}
+.perfil-lado.der{left:100%;margin-left:12px}
+.perfil-lado i{animation:uf-flota 3s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(57,169,0,.9))}
+.perfil-lado i:nth-child(2){animation-delay:.6s}
+.perfil-lado i:nth-child(3){animation-delay:1.2s}
+.perfil-lado.der i{animation-direction:reverse}
+@keyframes uf-gira{to{--ang:360deg}}
+@keyframes uf-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes uf-entra{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes uf-fade{from{opacity:0}to{opacity:1}}
+@media (max-width:640px){.perfil-lado{display:none}}
+
+/* ===== Inicio: imagen principal con marco animado ===== */
+.hero{overflow-x:clip}
+.hero-media{position:relative;isolation:isolate;padding:10px;border-radius:26px;box-shadow:0 0 45px rgba(57,169,0,.35);animation:uf-der .8s ease both}
+/* borde verde que gira alrededor de la foto */
+.hero-media::before{content:"";position:absolute;inset:0;border-radius:26px;z-index:-1;background:conic-gradient(from var(--ang),#39a900,#00913f,#b8f08c,#00913f,#39a900);animation:uf-gira 6s linear infinite}
+/* bloque verde desplazado detrás, para dar profundidad */
+.hero-media::after{content:"";position:absolute;inset:18px -12px -18px 12px;border-radius:26px;z-index:-2;background:rgba(57,169,0,.28)}
+.hero-media img{display:block;width:100%;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .4s ease}
+.hero-media:hover img{transform:scale(1.025)}
+
+/* texto del inicio */
+.hero-content{animation:uf-sube .7s ease both}
+.hero .tagline{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(57,169,0,.16);border:1px solid rgba(57,169,0,.5);color:#7ddc4a;letter-spacing:.08em;font-size:.85rem}
+[data-theme="light"] .hero .tagline{color:#1d6b00}
+
+@keyframes uf-sube{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes uf-der{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero-media,.hero-content,.hero-media::before{animation:none}}
+
+/* ===== Nosotros: imágenes con el mismo marco animado ===== */
+body[data-page="nosotros"] main img{
+  max-width:100%;height:auto;
+  border:6px solid transparent;border-radius:24px;
+  background:conic-gradient(from var(--ang),#39a900,#00913f,#b8f08c,#00913f,#39a900) border-box;
+  box-shadow:0 0 40px rgba(57,169,0,.35),0 18px 40px rgba(0,0,0,.4);
+  animation:uf-gira 6s linear infinite;transition:transform .4s ease}
+body[data-page="nosotros"] main img:hover{transform:scale(1.025)}
+body[data-page="nosotros"] .subheading{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(57,169,0,.16);border:1px solid rgba(57,169,0,.5);color:#7ddc4a;letter-spacing:.08em}
+[data-theme="light"] body[data-page="nosotros"] .subheading{color:#1d6b00}
+@media (prefers-reduced-motion:reduce){body[data-page="nosotros"] main img{animation:none}}

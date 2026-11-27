@@ -4,6 +4,9 @@ require_once __DIR__ . '/../models/Empresa.php';
 
 class AuthController
 {
+    private const RE_NOMBRE = '/^\p{L}+(?:[ \'\-]\p{L}+)*$/u';
+    private const RE_TEL = '/^[0-9 +\-]{7,20}$/';
+
     public static function manejar(PDO $pdo): void
     {
         $accion = $_GET['accion'] ?? '';
@@ -21,6 +24,12 @@ class AuthController
             case 'registro_empresa':
                 self::soloPost();
                 self::registroEmpresa($pdo, $m);
+            case 'registro_admin':
+                self::soloPost();
+                self::registroAdmin($pdo, $m);
+                            case 'correo_libre':
+                $correo = strtolower(limpiar($_GET['correo'] ?? '', 100));
+                responder(['libre' => filter_var($correo, FILTER_VALIDATE_EMAIL) !== false && !$m->porCorreo($correo)]);
             case 'perfil':
                 $u = exigir_api(['Cliente', 'Empresa', 'Administrador']);
                 $fila = $m->porId((int)$u['id']) ?? fallar('Usuario no encontrado.', 404);
@@ -41,15 +50,62 @@ class AuthController
                 session_destroy();
                 responder(['mensaje' => 'Sesión cerrada']);
             default:
-                fallar('Acción no válida. Usa ?accion=login|registro|registro_empresa|perfil|actualizar|eliminar_cuenta|logout|yo', 404);
+                fallar('Acción no válida.', 404);
         }
     }
+
+    /* ---------- Utilidades compartidas ---------- */
 
     private static function soloPost(): void
     {
         if (metodo() !== 'POST') {
             fallar('Método no permitido. Usa POST.', 405);
         }
+    }
+
+    private static function passValida(string $p): bool
+    {
+        return strlen($p) >= 8 && strlen($p) <= 72 && preg_match('/[A-Za-z]/', $p) && preg_match('/\d/', $p);
+    }
+
+    // Valida y limpia los datos de una cuenta nueva (nombre, correo, teléfono, contraseña)
+    private static function datosCuenta(array $d, Usuario $m): array
+    {
+        $nombre = trim((string)preg_replace('/\s+/u', ' ', limpiar($d['nombre'] ?? '', 100)));
+        $correo = strtolower(limpiar($d['correo'] ?? '', 100));
+        $telefono = limpiar($d['telefono'] ?? '', 20);
+        $pass = (string)($d['contrasena'] ?? '');
+
+        if (mb_strlen($nombre) < 3 || !preg_match(self::RE_NOMBRE, $nombre)) {
+            fallar('El nombre solo puede contener letras (mínimo 3).', 422);
+        }
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            fallar('Escribe un correo válido.', 422);
+        }
+        if ($telefono !== '' && !preg_match(self::RE_TEL, $telefono)) {
+            fallar('El teléfono solo puede tener números (7 a 20 caracteres).', 422);
+        }
+        if (!self::passValida($pass)) {
+            fallar('La contraseña debe tener entre 8 y 72 caracteres, con letras y números.', 422);
+        }
+        if ($m->porCorreo($correo)) {
+            fallar('Ese correo ya está registrado.', 409);
+        }
+        return ['nombre' => $nombre, 'correo' => $correo, 'telefono' => $telefono ?: null, 'contrasena' => $pass];
+    }
+
+    private static function crearCuenta(PDO $pdo, Usuario $m, array $c, string $rol, int $estado): int
+    {
+        try {
+            $id = $m->crear($c + ['rol' => $rol, 'estado' => $estado]);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') { // correo duplicado por registro simultáneo
+                fallar('Ese correo ya está registrado.', 409);
+            }
+            throw $e;
+        }
+        registrar_actividad($pdo, $id, 'REGISTRO', 'Cuenta nueva (' . $rol . ')');
+        return $id;
     }
 
     private static function iniciarSesion(Usuario $m, array $u): void
@@ -63,6 +119,8 @@ class AuthController
             'empresa_id' => $u['rol'] === 'Empresa' ? $m->idEmpresa((int)$u['id_usuario']) : null,
         ];
     }
+
+    /* ---------- Login ---------- */
 
     private static function login(PDO $pdo, Usuario $m): never
     {
@@ -92,55 +150,32 @@ class AuthController
         responder(usuario_actual());
     }
 
+    /* ---------- Registros (no inician sesión: después se ingresa por el login) ---------- */
+
     private static function registro(PDO $pdo, Usuario $m): never
     {
-        $d = entrada();
-        $nombre = trim((string)preg_replace('/\s+/u', ' ', limpiar($d['nombre'] ?? '', 100)));
-        $correo = strtolower(limpiar($d['correo'] ?? '', 100));
-        $telefono = limpiar($d['telefono'] ?? '', 20);
-        $pass = (string)($d['contrasena'] ?? '');
+        $c = self::datosCuenta(entrada(), $m);
+        self::crearCuenta($pdo, $m, $c, 'Cliente', 1);
+        responder(['mensaje' => 'Cuenta creada. Ahora inicia sesión.'], 201);
+    }
 
-        if (!preg_match('/^\p{L}+(?:[ \'\-]\p{L}+)*$/u', $nombre)) {
-            fallar('El nombre solo puede contener letras.', 422);
-        }
-        if (mb_strlen($nombre) < 3) {
-            fallar('Escribe tu nombre (mínimo 3 letras).', 422);
-        }
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            fallar('Escribe un correo válido.', 422);
-        }
-        if (strlen($pass) < 8 || strlen($pass) > 72 || !preg_match('/[A-Za-z]/', $pass) || !preg_match('/\d/', $pass)) {
-            fallar('La contraseña debe tener entre 8 y 72 caracteres, con letras y números.', 422);
-        }
-        if ($telefono !== '' && !preg_match('/^[0-9 +\-]{7,20}$/', $telefono)) {
-            fallar('El teléfono solo puede tener números (7 a 20 caracteres).', 422);
-        }
-        if ($m->porCorreo($correo)) {
-            fallar('Ese correo ya está registrado.', 409);
-        }
-        try {
-            $id = $m->crear(['nombre' => $nombre, 'correo' => $correo, 'contrasena' => $pass, 'telefono' => $telefono ?: null, 'rol' => 'Cliente']);
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') { // correo duplicado por registro simultáneo
-                fallar('Ese correo ya está registrado.', 409);
-            }
-            throw $e;
-        }
-        self::iniciarSesion($m, $m->porId($id));
-        registrar_actividad($pdo, $id, 'REGISTRO', 'Cuenta nueva (Cliente)');
-        responder(usuario_actual(), 201);
+    private static function registroAdmin(PDO $pdo, Usuario $m): never
+    {
+        $c = self::datosCuenta(entrada(), $m);
+        self::crearCuenta($pdo, $m, $c, 'Administrador', 0); // pendiente de aprobación
+        responder(['mensaje' => 'Solicitud enviada. Un administrador debe aprobar tu cuenta antes de que puedas ingresar.'], 201);
     }
 
     private static function registroEmpresa(PDO $pdo, Usuario $m): never
     {
-        $d = entrada();
-        $empresa = limpiar($d['empresa'] ?? '', 100);
-        $nit = limpiar($d['nit'] ?? '', 30);
-        $ubicacion = limpiar($d['ubicacion'] ?? '', 150);
-        $whatsapp = limpiar($d['whatsapp'] ?? '', 15);
-        $nombre = trim((string)preg_replace('/\s+/u', ' ', limpiar($d['nombre'] ?? '', 100)));
-        $correo = strtolower(limpiar($d['correo'] ?? '', 100));
-        $pass = (string)($d['contrasena'] ?? '');
+        $in = entrada();
+        $in['telefono'] = $in['whatsapp'] ?? ''; // el WhatsApp sirve también como teléfono
+        $c = self::datosCuenta($in, $m);
+
+        $empresa = limpiar($in['empresa'] ?? '', 100);
+        $nit = limpiar($in['nit'] ?? '', 30);
+        $ubicacion = limpiar($in['ubicacion'] ?? '', 150);
+        $whatsapp = limpiar($in['whatsapp'] ?? '', 15);
 
         if (mb_strlen($empresa) < 3) {
             fallar('Escribe el nombre de la empresa (mínimo 3 caracteres).', 422);
@@ -154,26 +189,14 @@ class AuthController
         if (!preg_match('/^\d{10}$/', $whatsapp)) {
             fallar('El WhatsApp debe tener 10 dígitos.', 422);
         }
-        if (mb_strlen($nombre) < 3 || !preg_match('/^\p{L}+(?:[ \'\-]\p{L}+)*$/u', $nombre)) {
-            fallar('El nombre del responsable solo puede contener letras.', 422);
-        }
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            fallar('Escribe un correo válido.', 422);
-        }
-        if (strlen($pass) < 8 || strlen($pass) > 72 || !preg_match('/[A-Za-z]/', $pass) || !preg_match('/\d/', $pass)) {
-            fallar('La contraseña debe tener entre 8 y 72 caracteres, con letras y números.', 422);
-        }
-        if ($m->porCorreo($correo)) {
-            fallar('Ese correo ya está registrado.', 409);
-        }
 
         $pdo->beginTransaction();
         try {
             // Queda inactiva (estado 0) hasta que un administrador la apruebe
-            $idUsuario = $m->crear(['nombre' => $nombre, 'correo' => $correo, 'contrasena' => $pass, 'telefono' => $whatsapp, 'rol' => 'Empresa', 'estado' => 0]);
+            $idUsuario = $m->crear($c + ['rol' => 'Empresa', 'estado' => 0]);
             (new Empresa($pdo))->crear([
                 'nombre' => $empresa, 'nit' => $nit, 'ubicacion' => $ubicacion, 'whatsapp' => $whatsapp,
-                'telefono' => $whatsapp, 'correo' => $correo, 'id_usuario' => $idUsuario, 'estado' => 0,
+                'telefono' => $whatsapp, 'correo' => $c['correo'], 'id_usuario' => $idUsuario, 'estado' => 0,
             ]);
             $pdo->commit();
         } catch (PDOException $e) {
@@ -186,6 +209,8 @@ class AuthController
         registrar_actividad($pdo, $idUsuario, 'REGISTRO_EMPRESA', 'Solicitud pendiente: ' . $empresa);
         responder(['mensaje' => 'Solicitud enviada. Un administrador revisará tu empresa y activará tu cuenta.'], 201);
     }
+
+    /* ---------- Mi cuenta: actualizar y eliminar ---------- */
 
     private static function actualizar(PDO $pdo, Usuario $m): never
     {
@@ -200,16 +225,16 @@ class AuthController
         $telefono = limpiar($d['telefono'] ?? '', 20);
         $nueva = (string)($d['contrasena_nueva'] ?? '');
 
-        if (mb_strlen($nombre) < 3 || !preg_match('/^\p{L}+(?:[ \'\-]\p{L}+)*$/u', $nombre)) {
+        if (mb_strlen($nombre) < 3 || !preg_match(self::RE_NOMBRE, $nombre)) {
             fallar('El nombre solo puede contener letras (mínimo 3).', 422);
         }
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             fallar('Escribe un correo válido.', 422);
         }
-        if ($telefono !== '' && !preg_match('/^[0-9 +\-]{7,20}$/', $telefono)) {
+        if ($telefono !== '' && !preg_match(self::RE_TEL, $telefono)) {
             fallar('El teléfono solo puede tener números (7 a 20 caracteres).', 422);
         }
-        if ($nueva !== '' && (strlen($nueva) < 8 || strlen($nueva) > 72 || !preg_match('/[A-Za-z]/', $nueva) || !preg_match('/\d/', $nueva))) {
+        if ($nueva !== '' && !self::passValida($nueva)) {
             fallar('La nueva contraseña debe tener entre 8 y 72 caracteres, con letras y números.', 422);
         }
         $otro = $m->porCorreo($correo);

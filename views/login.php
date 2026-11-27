@@ -10,7 +10,6 @@ $pagina = 'login'; $titulo = 'Ingresar'; require __DIR__ . '/partials/head.php';
  <option value="Cliente">Aprendiz / Usuario</option>
  <option value="Empresa">Empresa</option>
  <option value="Administrador">Administrador</option>
- <option value="Visitante">Visitante (solo ver el catálogo)</option>
 </select></div>
 
 <div class="tabs auth-tabs"><button class="btn btn-sm btn-light" type="button" data-tab="login">Ingresar</button><button class="btn btn-sm btn-light" type="button" data-tab="reg">Crear cuenta</button></div>
@@ -26,7 +25,7 @@ $pagina = 'login'; $titulo = 'Ingresar'; require __DIR__ . '/partials/head.php';
 <div class="form-group"><label for="r-mail">Correo</label><input id="r-mail" type="email" autocomplete="email" placeholder="usuario@misena.edu.co" maxlength="100"></div>
 <div class="form-group"><label for="r-tel">Teléfono (opcional)</label><input id="r-tel" type="tel" autocomplete="tel" maxlength="20"></div>
 <div class="form-group"><label for="r-pass">Contraseña (mín. 8, letras y números)</label><input id="r-pass" type="password" autocomplete="new-password" maxlength="72"></div>
-<button class="btn btn-primary btn-block">Crear cuenta de aprendiz</button></form>
+<button class="btn btn-primary btn-block" id="reg-btn">Crear cuenta de aprendiz</button></form>
 
 <form id="emp-form" novalidate hidden>
 <div class="form-group"><label for="e-empresa">Nombre de la empresa</label><input id="e-empresa" maxlength="100"></div>
@@ -40,4 +39,5 @@ $pagina = 'login'; $titulo = 'Ingresar'; require __DIR__ . '/partials/head.php';
 
 <p style="margin-top:14px"><a href="<?= BASE ?>/views/index.php">← Seguir como visitante</a></p>
 </div></div>
+<script src="<?= BASE ?>/js/login.js"></script>
 <?php require __DIR__ . '/partials/foot.php'; ?>
