@@ -74,3 +74,90 @@ body[data-page="nosotros"] main img:hover{transform:scale(1.025)}
 body[data-page="nosotros"] .subheading{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(57,169,0,.16);border:1px solid rgba(57,169,0,.5);color:#7ddc4a;letter-spacing:.08em}
 [data-theme="light"] body[data-page="nosotros"] .subheading{color:#1d6b00}
 @media (prefers-reduced-motion:reduce){body[data-page="nosotros"] main img{animation:none}}
+
+/* ===== Base compartida: Comparador, Empresas y Panel ===== */
+@keyframes uf-pop{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#resumen .sum-card,.company-card,.crud,.crud-form,#tabla table{animation:none !important}}
+
+/* ===== COMPARADOR ===== */
+/* Chips de empresas: píldoras que se llenan de verde al seleccionarlas */
+#chips{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+#chips .badge{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1.5px solid rgba(57,169,0,.45);cursor:pointer;transition:transform .25s,box-shadow .25s,background .25s}
+#chips .badge:hover{border-color:#39a900;box-shadow:0 0 16px rgba(57,169,0,.35);transform:translateY(-2px)}
+#chips .badge:has(input:checked){background:linear-gradient(135deg,#39a900,#00913f);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(57,169,0,.4)}
+#chips .badge:has(input:checked) input{accent-color:#fff}
+
+/* Tarjetas de resumen (más económica, mejor calidad...) */
+#resumen .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:22px 0}
+#resumen .sum-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:16px;border:1.5px solid rgba(57,169,0,.35);background-image:linear-gradient(160deg,rgba(57,169,0,.12),transparent 65%);transition:transform .3s,box-shadow .3s,border-color .3s;animation:uf-pop .55s ease both}
+#resumen .sum-card:nth-child(2){animation-delay:.08s}
+#resumen .sum-card:nth-child(3){animation-delay:.16s}
+#resumen .sum-card:nth-child(4){animation-delay:.24s}
+#resumen .sum-card:hover{transform:translateY(-6px);border-color:#39a900;box-shadow:0 14px 32px rgba(57,169,0,.3)}
+#resumen .sum-card>i{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;margin-bottom:8px;background:linear-gradient(135deg,#39a900,#00913f);color:#fff;font-size:1.1rem}
+#resumen .sum-card small{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;opacity:.75}
+#resumen .sum-card strong{font-size:1.1rem}
+#resumen .sum-card span{font-size:.85rem;opacity:.8}
+
+/* Tabla comparativa */
+#tabla{overflow-x:auto;border-radius:16px;border:1.5px solid rgba(57,169,0,.35);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#tabla table{width:100%;border-collapse:collapse;animation:uf-pop .5s ease both}
+#tabla th{padding:14px 16px;text-align:left;color:#fff;background:linear-gradient(135deg,#39a900,#00913f)}
+#tabla td{padding:12px 16px;border-bottom:1px solid rgba(128,128,128,.22)}
+#tabla tr:hover td{background:rgba(57,169,0,.07)}
+#tabla tr td.best,#tabla tr:hover td.best{background:rgba(57,169,0,.2);font-weight:700;box-shadow:inset 4px 0 0 #39a900}
+#tabla tr.grp td{background:rgba(57,169,0,.14);font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+#tabla .tag{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;font-size:.7rem;letter-spacing:0;text-transform:none;border:1px solid rgba(57,169,0,.5)}
+#tabla .pr{font-size:1.05rem;font-weight:700}
+#tabla .diff-best,#tabla .diff-eq,#tabla .diff-up{display:block;margin-top:2px}
+#tabla .diff-best{color:#39a900;font-weight:700}
+#tabla .diff-up{color:#e5484d}
+#tabla .diff-eq{opacity:.7}
+
+/* ===== EMPRESAS ===== */
+body[data-page="empresas"] .company-card{position:relative;overflow:hidden;border:1.5px solid rgba(57,169,0,.3);border-radius:18px;transition:transform .3s,box-shadow .3s,border-color .3s;animation:uf-pop .6s ease both}
+body[data-page="empresas"] .company-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,#39a900,#00913f,#b8f08c)}
+body[data-page="empresas"] .company-card:hover{transform:translateY(-8px);border-color:#39a900;box-shadow:0 18px 40px rgba(57,169,0,.3)}
+body[data-page="empresas"] .company-card:nth-child(2){animation-delay:.08s}
+body[data-page="empresas"] .company-card:nth-child(3){animation-delay:.16s}
+body[data-page="empresas"] .company-card:nth-child(4){animation-delay:.24s}
+body[data-page="empresas"] .avatar{background:linear-gradient(135deg,#39a900,#00913f);color:#fff;font-weight:800;transition:transform .4s}
+body[data-page="empresas"] .company-card:hover .avatar{transform:rotate(-8deg) scale(1.1)}
+body[data-page="empresas"] .rating{color:#f5b301;font-weight:700}
+body[data-page="empresas"] .btn-block{transition:transform .25s,box-shadow .25s}
+body[data-page="empresas"] .btn-block:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(57,169,0,.35)}
+body[data-page="empresas"] .btn-wa:hover{box-shadow:0 8px 18px rgba(37,211,102,.45)}
+
+
+/* ===== PANEL (CRUD de todos los roles) ===== */
+/* Pestañas como píldoras */
+body[data-page="panel"] #tabs{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%;margin:18px 0;padding:8px;border-radius:999px;border:1.5px solid rgba(57,169,0,.3)}
+body[data-page="panel"] #tabs .btn{border-radius:999px;transition:transform .25s,box-shadow .25s}
+body[data-page="panel"] #tabs .btn:hover{transform:translateY(-2px)}
+body[data-page="panel"] #tabs .btn.on{background:linear-gradient(135deg,#39a900,#00913f);color:#fff;box-shadow:0 6px 16px rgba(57,169,0,.4)}
+
+/* Contenedor del CRUD */
+.crud{padding:22px;border-radius:18px;border:1.5px solid rgba(57,169,0,.3);animation:uf-pop .5s ease both}
+.crud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid rgba(57,169,0,.35)}
+.crud-head h3{margin:0;color:#39a900}
+
+/* Formulario: campos en columnas */
+.crud-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 18px;margin:16px 0;padding:18px;border-radius:14px;border:1.5px dashed rgba(57,169,0,.5);background:rgba(57,169,0,.06);animation:uf-pop .35s ease both}
+.crud-form[hidden]{display:none !important}
+.crud-form .form-group{margin:0}
+.crud-form .error-message{grid-column:1/-1;margin:0}
+.crud-form>.btn{justify-self:start}
+
+/* Tabla */
+.crud .table-wrapper{overflow-x:auto;border-radius:14px;border:1.5px solid rgba(57,169,0,.3)}
+.crud table{width:100%;border-collapse:collapse}
+.crud th{padding:12px 14px;text-align:left;white-space:nowrap;color:#fff;background:linear-gradient(135deg,#39a900,#00913f)}
+.crud td{padding:11px 14px;border-bottom:1px solid rgba(128,128,128,.22)}
+.crud tbody tr{transition:background .2s}
+.crud tbody tr:hover{background:rgba(57,169,0,.08)}
+.crud td.acts{white-space:nowrap}
+.crud td.acts .btn{margin-right:6px}
+
+/* Mensaje de "Guardado correctamente" */
+.crud .form-feedback.success{padding:10px 14px;border-radius:10px;border-left:4px solid #39a900;background:rgba(57,169,0,.12)}
+@media (max-width:640px){.crud{padding:14px}.crud-head{flex-wrap:wrap}}

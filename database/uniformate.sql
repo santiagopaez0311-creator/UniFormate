@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 25-11-2026 a las 19:34:05
+-- Tiempo de generación: 30-11-2026 a las 04:15:07
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -20,6 +20,8 @@ SET time_zone = "+00:00";
 --
 -- Base de datos: `uniformate`
 --
+CREATE DATABASE IF NOT EXISTS `uniformate` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `uniformate`;
 
 -- --------------------------------------------------------
 
@@ -34,7 +36,7 @@ CREATE TABLE `calificacion` (
   `puntuacion` int(11) NOT NULL,
   `comentario` varchar(500) DEFAULT NULL,
   `fecha` datetime NOT NULL DEFAULT current_timestamp()
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `calificacion`
@@ -90,7 +92,7 @@ CREATE TABLE `detalle_comparacion` (
   `id_comparacion` int(11) NOT NULL,
   `id_producto` int(11) NOT NULL,
   `precio_consultado` decimal(10,2) NOT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -108,20 +110,23 @@ CREATE TABLE `empresa` (
   `whatsapp` varchar(15) DEFAULT NULL,
   `correo` varchar(100) DEFAULT NULL,
   `direccion` varchar(150) DEFAULT NULL,
+  `horario` varchar(150) DEFAULT NULL,
+  `foto_local` varchar(120) DEFAULT NULL,
+  `maps_url` varchar(500) DEFAULT NULL,
   `descripcion` text DEFAULT NULL,
   `dias_entrega` int(11) NOT NULL DEFAULT 5,
   `estado` tinyint(1) NOT NULL DEFAULT 1
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `empresa`
 --
 
-INSERT INTO `empresa` (`id_empresa`, `id_usuario`, `nombre_empresa`, `slogan`, `nit`, `telefono`, `whatsapp`, `correo`, `direccion`, `descripcion`, `dias_entrega`, `estado`) VALUES
-(1, 2, 'Textiles Jhon', 'Calidad y estilo', '900111222-3', '300 111 0001', '3001110001', 'ventas@textilesjhon.com', 'Bogotá', 'Fabricantes directos de uniformes SENA', 5, 1),
-(2, 3, 'Dotaciones SENA', 'Tu formación, nuestra prioridad', '900222333-4', '300 111 0002', '3001110002', 'ventas@dotacionessena.com', 'Bogotá - Salitre', 'Especialistas en prendas antifluido y calzado', 7, 1),
-(3, 4, 'Confecciones Gamarra', 'Uniformes que trabajan contigo', '900333444-5', '300 111 0003', '3001110003', 'info@gamarra.com', 'Bogotá - Chapinero', 'Prendas institucionales y de dotación industrial', 4, 1),
-(4, 5, 'Uniformes del Norte', 'Vístete para el éxito', '900444555-6', '300 111 0004', '3001110004', 'info@uniformesnorte.com', 'Bogotá - Usaquén', 'Uniformes para todos los programas de formación', 6, 1);
+INSERT INTO `empresa` (`id_empresa`, `id_usuario`, `nombre_empresa`, `slogan`, `nit`, `telefono`, `whatsapp`, `correo`, `direccion`, `horario`, `foto_local`, `maps_url`, `descripcion`, `dias_entrega`, `estado`) VALUES
+(1, 2, 'Textiles Jhon', 'Calidad y estilo', '900111222-3', '300 111 0001', '3001110001', 'ventas@textilesjhon.com', 'Bogotá', NULL, NULL, NULL, 'Fabricantes directos de uniformes SENA', 5, 1),
+(2, 3, 'Dotaciones SENA', 'Tu formación, nuestra prioridad', '900222333-4', '300 111 0002', '3001110002', 'ventas@dotacionessena.com', 'Bogotá - Salitre', NULL, NULL, NULL, 'Especialistas en prendas antifluido y calzado', 7, 1),
+(3, 4, 'Confecciones Gamarra', 'Uniformes que trabajan contigo', '900333444-5', '300 111 0003', '3001110003', 'info@gamarra.com', 'Bogotá - Chapinero', NULL, NULL, NULL, 'Prendas institucionales y de dotación industrial', 4, 1),
+(4, 5, 'Uniformes del Norte', 'Vístete para el éxito', '900444555-6', '300 111 0004', '3001110004', 'info@uniformesnorte.com', 'Bogotá - Usaquén', NULL, NULL, NULL, 'Uniformes para todos los programas de formación', 6, 1);
 
 -- --------------------------------------------------------
 
@@ -171,7 +176,7 @@ CREATE TABLE `producto` (
   `tela` varchar(100) NOT NULL,
   `calidad` varchar(20) NOT NULL DEFAULT 'Standard',
   `disponibilidad` tinyint(1) NOT NULL DEFAULT 1
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `producto`
@@ -227,7 +232,7 @@ CREATE TABLE `reporte` (
   `tipo_reporte` varchar(100) NOT NULL,
   `fecha_generacion` datetime NOT NULL DEFAULT current_timestamp(),
   `formato` varchar(20) NOT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -243,14 +248,14 @@ CREATE TABLE `usuario` (
   `telefono` varchar(20) DEFAULT NULL,
   `rol` varchar(20) NOT NULL DEFAULT 'Cliente',
   `estado` tinyint(1) NOT NULL DEFAULT 1
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `usuario`
 --
 
 INSERT INTO `usuario` (`id_usuario`, `nombre`, `correo`, `contrasena`, `telefono`, `rol`, `estado`) VALUES
-(1, 'Carlos Administrador', 'carlos@uniformate.com', '$2y$10$SGWiMJYHXAz9zo/Tu/Kuk.ga13xWfTqhbkZmGMMAVNVGDGbGQCU1.', '3101234567', 'Administrador', 1),
+(1, 'Carlos Administrador', 'carlos@uniformate.com', '$2y$10$EGTHqBpkmz7kvfnL6SM3T.wxHZefBbjd25M.4P9oS0hodUwq.WCOO', '3101234567', 'Administrador', 1),
 (2, 'Jhon Textiles', 'jhon@textilesjhon.com', '$2y$10$8ztxPkkWu/3qG3YywTFLDOAx9G5Aw3WGyRHJ/vwySBTp3TnS.iLU2', '3001110001', 'Empresa', 1),
 (3, 'Ana Dotaciones', 'ana@dotacionessena.com', '$2y$10$EK8tiFdQhzoMGzEm5VWFL.nDZ9rH0B.0Uw5YPZMPQBXAVp2.zIyGG', '3001110002', 'Empresa', 1),
 (4, 'Luis Gamarra', 'luis@gamarra.com', '$2y$10$gW0tEFGJUggvjgi9uAkGOeHwHOdtv/VkXPobnnEbCZVz71AStTN7C', '3001110003', 'Empresa', 1),
@@ -344,7 +349,7 @@ ALTER TABLE `usuario`
 -- AUTO_INCREMENT de la tabla `calificacion`
 --
 ALTER TABLE `calificacion`
-  MODIFY `id_calificacion` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_calificacion` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de la tabla `categoria`
@@ -368,7 +373,7 @@ ALTER TABLE `detalle_comparacion`
 -- AUTO_INCREMENT de la tabla `empresa`
 --
 ALTER TABLE `empresa`
-  MODIFY `id_empresa` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_empresa` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `historial_actividad`
@@ -386,7 +391,7 @@ ALTER TABLE `mensaje_contacto`
 -- AUTO_INCREMENT de la tabla `producto`
 --
 ALTER TABLE `producto`
-  MODIFY `id_producto` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_producto` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT de la tabla `reporte`
@@ -398,7 +403,7 @@ ALTER TABLE `reporte`
 -- AUTO_INCREMENT de la tabla `usuario`
 --
 ALTER TABLE `usuario`
-  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- Restricciones para tablas volcadas
