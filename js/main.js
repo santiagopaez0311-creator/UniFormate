@@ -50,7 +50,7 @@ document.body.insertAdjacentHTML('afterbegin',`<header class="header"><div class
 <a href="${VIEW('index')}" class="brand"><div class="brand-logo"><img src="${BASE}/public/img/logo-uniformate-web.png" alt="Logo UniFormate"></div><div class="brand-text"><div class="brand-title">UniFormate</div><div class="brand-subtitle">SENA UNIFORMES</div></div></a>
 <nav class="nav" id="nav" aria-label="Navegación principal"><ul class="nav-list">${perm.map(p=>`<li><a href="${VIEW(p)}" class="nav-link ${p===page?'active':''}">${p==='panel'?(u?PANEL[u.rol]:'Panel'):LABEL[p]}</a></li>`).join('')}</ul></nav>
 <div class="header-actions"><form class="hdr-search" id="hs" role="search"><input id="hs-q" type="search" placeholder="Buscar uniformes..." aria-label="Buscar uniformes"></form>
-${u?`<span class="user-chip"><i class="fa-solid fa-user"></i> ${esc(u.nombre.split(' ')[0])} · ${esc(u.rol==='Cliente'?'Aprendiz':u.rol)}</span>`:''}
+${u?`<span class="user-chip"><i class="fa-solid fa-user"></i> ${esc(u.nombre.split(' ')[0])}${u.rol==='Cliente'?'':' · '+esc(u.rol)}</span>`:''}
 ${u?'<button class="btn btn-sm btn-light" id="perfil-btn" type="button"><i class="fa-solid fa-user-pen"></i> Mi perfil</button>':''}
 <button class="icon-btn" id="theme" type="button" aria-label="Cambiar tema claro u oscuro"><i class="fa-solid fa-moon"></i></button>
 ${u?'<button class="btn btn-sm btn-light" id="logout" type="button">Salir</button>':`<a class="btn btn-sm btn-light" href="${VIEW('login')}">Ingresar</a>`}
@@ -61,20 +61,18 @@ if(u)$('#logout').onclick=async()=>{try{await api('auth',{method:'POST',query:{a
 $('#hs').onsubmit=e=>{e.preventDefault();const v=clean($('#hs-q').value);
  if(page==='index')document.dispatchEvent(new CustomEvent('uf-search',{detail:v}));else location.href=VIEW('index')+'?q='+encodeURIComponent(v)};
 
-/* ===== Actualizar mis datos (ver, editar, eliminar cuenta) ===== */
+/* ===== Mi perfil (ver, editar, eliminar cuenta) ===== */
 if(u){
  document.body.insertAdjacentHTML('beforeend',`<dialog id="perfil-dlg" class="perfil-dlg"><div class="perfil-lado izq" aria-hidden="true"><i class="fa-solid fa-shirt"></i><i class="fa-solid fa-scissors"></i><i class="fa-solid fa-tags"></i></div><div class="perfil-lado der" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-user-graduate"></i><i class="fa-solid fa-shield-halved"></i></div><form id="perfil-form" novalidate>
- <h3>Mi perfil</h3><p><small>Aquí puedes actualizar tu nombre, correo o contraseña.</small></p> 
+ <h3>Mi perfil</h3><p><small>Aquí puedes actualizar tu nombre, correo o contraseña.</small></p>
  <p class="error-message" id="perfil-err" role="alert"></p>
  <div class="form-group"><label for="p-nombre">Nombre completo</label><input id="p-nombre" maxlength="100"></div>
  <div class="form-group"><label for="p-mail">Correo</label><input id="p-mail" type="email" maxlength="100"></div>
  <div class="form-group"><label for="p-tel">Teléfono</label><input id="p-tel" type="tel" maxlength="20"></div>
  <div class="form-group"><label for="p-new">Nueva contraseña (vacío = no cambiar)</label><input id="p-new" type="password" autocomplete="new-password" maxlength="72"></div>
  <div class="form-group"><label for="p-pass">Contraseña actual (obligatoria)</label><input id="p-pass" type="password" autocomplete="current-password"></div>
- <p><small>Tu rol: <strong>${esc(u.rol)}</strong></small></p>
- <button class="btn btn-sm">Guardar cambios</button>
- <button class="btn btn-sm btn-light" type="button" id="perfil-cerrar">Cerrar</button>
- ${u.rol==='Cliente'?'<button class="btn btn-sm btn-danger" type="button" id="perfil-borrar">Eliminar mi cuenta</button>':''}
+ ${u.rol==='Cliente'?'':`<p><small>Tu rol: <strong>${esc(u.rol)}</strong></small></p>`}
+ <div class="perfil-acciones"><button class="btn btn-sm">Guardar cambios</button><button class="btn btn-sm btn-light" type="button" id="perfil-cerrar">Cerrar</button>${u.rol==='Cliente'?'<button class="btn btn-sm btn-danger" type="button" id="perfil-borrar">Eliminar mi cuenta</button>':''}</div>
  </form></dialog>`);
  const dlg=$('#perfil-dlg'),pe=$('#perfil-err');
  $('#perfil-btn').onclick=async()=>{pe.textContent='';
@@ -82,7 +80,8 @@ if(u){
    $('#p-nombre').value=d.nombre;$('#p-mail').value=d.correo;$('#p-tel').value=d.telefono||'';
    $('#p-new').value='';$('#p-pass').value='';dlg.showModal()}
   catch(x){alert(x.message)}};
- dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()}); 
+ // Cerrar: botón "Cerrar" o clic en el fondo (Esc también funciona)
+ dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('#perfil-cerrar'))dlg.close()});
  $('#perfil-form').onsubmit=async e=>{e.preventDefault();pe.textContent='';
   const nombre=$('#p-nombre').value.replace(/\s+/g,' ').trim();
   if(!/^\p{L}+(?:[ '-]\p{L}+)*$/u.test(nombre))return pe.textContent='⚠ El nombre solo puede contener letras.';
@@ -109,7 +108,7 @@ function crud(el,o){
   try{rows=await o.load()}catch(e){el.innerHTML=`<p class="error-message">${esc(e.message)}</p>`;return}
   el.innerHTML=`<div class="crud"><div class="crud-head"><h3>${o.title}</h3>${can(o.add)?'<button class="btn btn-sm" data-a="new" type="button">+ Nuevo</button>':''}</div>
 <p class="${ok?'form-feedback success':'error-message'}" id="crud-msg" ${ok?'style="display:block"':''}>${esc(msg)}</p>
-<form class="crud-form" hidden novalidate>${o.fields.map(field).join('')}<p class="error-message"></p><button class="btn btn-sm">Guardar</button> <button type="button" class="btn btn-sm btn-light" data-a="cancel">Cancelar</button></form>
+<form class="crud-form" hidden novalidate>${o.fields.map(field).join('')}<p class="error-message"></p><div class="crud-acciones"><button class="btn btn-sm">Guardar</button><button type="button" class="btn btn-sm btn-light" data-a="cancel">Cancelar</button></div></form>
 <div class="table-wrapper"><table><thead><tr>${o.cols.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${o.cols.map(c=>`<td>${c.fmt?c.fmt(r):esc(r[c.k])}</td>`).join('')}<td class="acts">${can(o.edit,r)?`<button class="btn btn-sm btn-light" data-a="edit" data-id="${r.id}">Editar</button>`:''}${can(o.del,r)?`<button class="btn btn-sm btn-danger" data-a="del" data-id="${r.id}">Eliminar</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${o.cols.length+1}">Sin registros.</td></tr>`}</tbody></table></div></div>`;
  }
  el.onclick=async e=>{
@@ -144,7 +143,7 @@ const PG={
  async index(){
   const q=$('#q'),pr=$('#prog'),box=$('#lista');
   q.value=clean(new URLSearchParams(location.search).get('q')||'');
-    $('#welcome').innerHTML=u?`Hola, <strong>${esc(u.nombre)}</strong> (${esc(u.rol)}). ${DESC[u.rol]} <button class="btn btn-sm" id="welcome-perfil" type="button"><i class="fa-solid fa-user-pen"></i> Actualizar mis datos</button>`:`Estás viendo UniFormate como visitante. <a href="${VIEW('login')}">Ingresa o crea tu cuenta</a> para dejar reseñas.`;
+      $('#welcome').innerHTML=u?`Hola, <strong>${esc(u.nombre)}</strong>${u.rol==='Cliente'?'':` (${esc(u.rol)})`}. ${DESC[u.rol]} <button class="btn btn-sm" id="welcome-perfil" type="button"><i class="fa-solid fa-user-pen"></i> Actualizar mis datos</button>`:`Estás viendo UniFormate como visitante. <a href="${VIEW('login')}">Ingresa o crea tu cuenta</a> para dejar reseñas.`;
   const wp=$('#welcome-perfil');if(wp)wp.onclick=()=>$('#perfil-btn').click();
   let sel=JSON.parse(sessionStorage.getItem('uf_cmp')||'[]');
   const bar=()=>{const b=$('#cmp-bar');b.hidden=!sel.length;b.innerHTML=`${sel.length} empresa(s) seleccionada(s). ${sel.length>=2?`<a class="btn btn-sm" href="${VIEW('comparador')}">Ir al comparador</a>`:'Selecciona al menos 2 para comparar.'}`};
@@ -285,6 +284,7 @@ const PG={
  /* Panel: CRUD real contra la API según el rol */
  async panel(){
     if(u.rol==='Cliente'){
+         const pt=document.querySelector('.page-title');if(pt)pt.textContent='MIS RESEÑAS';
    const EMP=await api('empresas'),empOpts=EMP.map(e=>[e.id,e.nombre]);
    const estrellas=[5,4,3,2,1].map(n=>[n,'★'.repeat(n)+'☆'.repeat(5-n)+` (${n})`]);
    const mias={title:'Mis reseñas',

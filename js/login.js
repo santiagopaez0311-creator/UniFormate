@@ -80,7 +80,21 @@ const validarTodo=async lista=>{const r=await Promise.all(lista.map(c=>c.run(tru
 const errorServidor=(msg,campos)=>{const m=msg.toLowerCase();const hit=campos.find(([clave])=>m.includes(clave));
  if(hit){hit[1].mostrar(msg);hit[1].input.focus()}else err.textContent=msg};
 const bloquear=(b,on)=>{if(b)b.disabled=on};
-const creada=(msg,correo)=>{alert(msg);Object.keys(libres).forEach(k=>delete libres[k]);show('login');$('#l-mail').value=correo;$('#l-pass').value='';$('#l-pass').focus()};
+/* Aviso bonito (mismo estilo de "Mi perfil") */
+document.body.insertAdjacentHTML('beforeend',`<dialog id="aviso-dlg" class="perfil-dlg aviso-dlg"><div class="perfil-lado izq" aria-hidden="true"><i class="fa-solid fa-shirt"></i><i class="fa-solid fa-scissors"></i><i class="fa-solid fa-tags"></i></div><div class="perfil-lado der" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-user-graduate"></i><i class="fa-solid fa-shield-halved"></i></div><div class="aviso-box"><div class="aviso-icono" id="aviso-icono"></div><h3 id="aviso-titulo"></h3><p id="aviso-texto"></p><button class="btn btn-primary" type="button" id="aviso-ok"></button></div></dialog>`);
+const avisoDlg=$('#aviso-dlg');
+$('#aviso-ok').onclick=()=>avisoDlg.close();
+avisoDlg.addEventListener('click',e=>{if(e.target===avisoDlg)avisoDlg.close()});
+const aviso=({icono,titulo,texto,boton})=>new Promise(res=>{
+ $('#aviso-icono').innerHTML=`<i class="fa-solid ${icono}"></i>`;
+ $('#aviso-titulo').textContent=titulo;$('#aviso-texto').textContent=texto;$('#aviso-ok').textContent=boton;
+ avisoDlg.addEventListener('close',()=>res(),{once:true});
+ avisoDlg.showModal()});
+const creada=async(msg,correo,pendiente)=>{
+ await aviso(pendiente
+  ?{icono:'fa-hourglass-half',titulo:'¡Solicitud enviada!',texto:msg,boton:'Entendido'}
+  :{icono:'fa-circle-check',titulo:'¡Cuenta creada!',texto:'Ya puedes iniciar sesión con tu correo y tu contraseña.',boton:'Ir a iniciar sesión'});
+ Object.keys(libres).forEach(k=>delete libres[k]);show('login');$('#l-mail').value=correo;$('#l-pass').value='';$('#l-pass').focus()};
 
 /* ----- Selector de rol ----- */
 const TXT={Cliente:['Crear cuenta','Crear cuenta de aprendiz'],Empresa:['Registrar empresa',''],Administrador:['Solicitar cuenta','Solicitar cuenta de administrador']};
@@ -105,7 +119,7 @@ regForm.onsubmit=async e=>{e.preventDefault();err.textContent='';
  const admin=rolActual()==='Administrador',correo=$('#r-mail').value.trim().toLowerCase();
  bloquear(regBtn,true);
  try{const r=await authApi({accion:admin?'registro_admin':'registro'},{nombre:$('#r-nombre').value,correo,telefono:$('#r-tel').value,contrasena:$('#r-pass').value});
-  regForm.reset();F.reg.forEach(c=>c.limpiar());creada(r.mensaje,correo)}
+   regForm.reset();F.reg.forEach(c=>c.limpiar());await creada(r.mensaje,correo,admin)}
  catch(x){errorServidor(x.message,[['correo',F.reg[1]],['nombre',F.reg[0]],['teléfono',F.reg[2]],['contraseña',F.reg[3]]])}
  finally{bloquear(regBtn,false)}};
 
@@ -115,7 +129,7 @@ if(empForm)empForm.onsubmit=async e=>{e.preventDefault();err.textContent='';
  const correo=$('#e-mail').value.trim().toLowerCase(),btn=empForm.querySelector('button');
  bloquear(btn,true);
  try{const r=await authApi({accion:'registro_empresa'},{empresa:$('#e-empresa').value,nit:$('#e-nit').value,ubicacion:$('#e-ubic').value,whatsapp:$('#e-wa').value,nombre:$('#e-nombre').value,correo,contrasena:$('#e-pass').value});
-  empForm.reset();F.emp.forEach(c=>c.limpiar());creada(r.mensaje,correo)}
+   empForm.reset();F.emp.forEach(c=>c.limpiar());await creada(r.mensaje,correo,true)}
  catch(x){errorServidor(x.message,[['nit',F.emp[1]],['correo',F.emp[5]],['whatsapp',F.emp[3]],['empresa',F.emp[0]],['ubicación',F.emp[2]],['nombre',F.emp[4]],['contraseña',F.emp[6]]])}
  finally{bloquear(btn,false)}};
 

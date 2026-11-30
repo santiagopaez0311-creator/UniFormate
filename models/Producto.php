@@ -30,12 +30,9 @@ class Producto
     }
 
     public function listar(array $f = []): array
-    {
-        $where = ['e.estado = 1'];
+    {        // Catálogo público: solo empresas activas y prendas disponibles. Panel (todos): todo lo de la empresa.
+        $where = empty($f['todos']) ? ['e.estado = 1', 'p.disponibilidad = 1'] : ['1 = 1'];
         $p = [];
-        if (empty($f['todos'])) {
-            $where[] = 'p.disponibilidad = 1';
-        }
         if (!empty($f['empresa'])) {
             $where[] = 'p.id_empresa = ?';
             $p[] = (int)$f['empresa'];

@@ -1,22 +1,6 @@
 /* css/ui.css · ajustes de interfaz: header y ventana "Mi perfil"
    Se carga después de styles.css y extras.css */
 
-/* ===== Header con aire (solo escritorio; el menú del celular no se toca) ===== */
-@media (min-width:901px){
- .header-container{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:24px !important;padding-top:12px !important;padding-bottom:12px !important}
- .brand{flex:0 0 auto !important}
- .nav{flex:1 1 auto !important;min-width:0 !important}
- .nav-list{display:flex !important;align-items:center !important;justify-content:center !important;gap:6px !important;flex-wrap:wrap !important;margin:0 !important;padding:0 !important}
- .nav-link{display:inline-block !important;padding:9px 14px !important;white-space:nowrap !important;line-height:1.2 !important}
-}
-.header-actions{display:flex !important;align-items:center !important;gap:12px !important}
-.header-actions .btn,.header-actions .icon-btn{white-space:nowrap !important;flex:0 0 auto !important}
-.hdr-search input{width:170px !important;max-width:100% !important}
-.user-chip{display:inline-block !important;white-space:nowrap !important;max-width:190px !important;overflow:hidden !important;text-overflow:ellipsis !important;padding:7px 14px !important}
-@media (min-width:901px) and (max-width:1500px){.nav-link{padding:8px 10px !important}.hdr-search input{width:140px !important}.user-chip{max-width:150px !important}}
-@media (max-width:1280px){.hdr-search{display:none !important}}
-@media (max-width:1100px){.user-chip{display:none !important}}
-
 /* ===== Ventana "Mi perfil": centrada, con borde animado y iconos a los lados ===== */
 @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
 .perfil-dlg{position:fixed !important;inset:0 !important;margin:auto !important;height:fit-content !important;max-height:92vh !important;width:92% !important;max-width:440px !important;padding:0 !important;border:none !important;overflow:visible !important;background:transparent !important;box-shadow:none !important;color:#111}
@@ -161,3 +145,51 @@ body[data-page="panel"] #tabs .btn.on{background:linear-gradient(135deg,#39a900,
 /* Mensaje de "Guardado correctamente" */
 .crud .form-feedback.success{padding:10px 14px;border-radius:10px;border-left:4px solid #39a900;background:rgba(57,169,0,.12)}
 @media (max-width:640px){.crud{padding:14px}.crud-head{flex-wrap:wrap}}
+
+/* ===== Header: marca y acciones arriba, menú abajo (ordenado y sin desbordes) ===== */
+.header{height:auto !important;min-height:64px}
+.header-actions{display:flex !important;align-items:center !important;gap:12px !important}
+.header-actions .btn,.header-actions .icon-btn{white-space:nowrap !important;flex:0 0 auto !important}
+.hdr-search input{width:210px !important;max-width:100% !important}
+.user-chip{display:inline-block !important;white-space:nowrap !important;max-width:220px !important;overflow:hidden !important;text-overflow:ellipsis !important;padding:7px 14px !important}
+@media (min-width:901px){
+ .header-container{display:grid !important;grid-template-columns:auto minmax(0,1fr) !important;align-items:center !important;column-gap:24px !important;row-gap:6px !important;padding-top:10px !important;padding-bottom:8px !important;height:auto !important}
+ .brand{grid-column:1 !important;grid-row:1 !important}
+ .header-actions{grid-column:2 !important;grid-row:1 !important;justify-self:end !important}
+ .nav{grid-column:1 / -1 !important;grid-row:2 !important;padding-top:6px !important;border-top:1px solid rgba(255,255,255,.2) !important}
+ .nav-list{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:center !important;gap:6px !important;margin:0 !important;padding:0 !important}
+}
+/* la "burbuja" del enlace activo queda dentro del header */
+.nav-link{display:inline-block !important;padding:7px 16px !important;white-space:nowrap !important;line-height:1.2 !important;border:1.5px solid transparent !important;border-radius:999px !important;transition:background .2s,border-color .2s}
+.nav-link::before,.nav-link::after{display:none !important}
+.nav-link:hover{background:rgba(255,255,255,.14) !important}
+.nav-link.active{background:rgba(255,255,255,.2) !important;border-color:rgba(255,255,255,.8) !important;box-shadow:none !important}
+@media (max-width:1100px){.hdr-search{display:none !important}}
+@media (max-width:760px){.user-chip{display:none !important}}
+
+/* ===== Panel: Guardar / Cancelar en una fila aparte ===== */
+.crud-acciones{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px;padding-top:14px;border-top:1px solid rgba(57,169,0,.25)}
+.crud-acciones .btn{min-width:120px;height:auto;margin:0}
+
+/* ===== Ventanas: siempre se ocultan al cerrarlas ===== */
+.perfil-dlg:not([open]){display:none !important}
+.perfil-acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.perfil-acciones .btn{margin:0}
+
+/* ===== Aviso bonito (solicitud enviada, cuenta creada) ===== */
+.aviso-dlg{max-width:400px !important}
+.aviso-box{position:relative;padding:30px 26px 26px;border-radius:16px;text-align:center;background:#fff;color:#111}
+[data-theme="dark"] .aviso-box{background:#1f2937;color:#f3f4f6}
+.aviso-icono{position:relative;width:84px;height:84px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;font-size:2.2rem;color:#fff;background:linear-gradient(135deg,#39a900,#00913f)}
+.aviso-icono::before,.aviso-icono::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #39a900;animation:uf-onda 2s ease-out infinite}
+.aviso-icono::after{animation-delay:1s}
+.aviso-icono i{animation:uf-latido 1.6s ease-in-out infinite}
+.aviso-box h3{margin:0 0 8px;font-size:1.5rem;color:#39a900}
+.aviso-box p{margin:0 0 20px;line-height:1.5;opacity:.9}
+.aviso-box .btn{min-width:170px}
+@keyframes uf-onda{from{transform:scale(1);opacity:.7}to{transform:scale(1.7);opacity:0}}
+@keyframes uf-latido{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.aviso-icono::before,.aviso-icono::after,.aviso-icono i{animation:none}}
+
+body[data-page="nosotros"] main h1,body[data-page="nosotros"] main .page-title{margin:8px 0 14px !important}
+body[data-page="nosotros"] main :is(.hero-grid,.about-grid,.two-col){align-items:start !important;align-content:start !important;row-gap:12px !important}

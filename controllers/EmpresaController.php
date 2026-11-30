@@ -35,7 +35,11 @@ class EmpresaController
                         fallar('Solo puedes editar tu propia empresa.', 403);
                     }
                     $m->obtener($id) ?? fallar('Empresa no encontrada.', 404);
-                    $m->actualizar($id, self::datos(entrada(), $admin, false));
+                                        $d = self::datos(entrada(), $admin, false);
+                    $m->actualizar($id, $d);
+                    if ($admin && array_key_exists('estado', $d)) { // aprobar o desactivar la empresa también activa o desactiva a su dueño
+                        $pdo->prepare("UPDATE usuario SET estado = ? WHERE rol = 'Empresa' AND id_usuario = (SELECT id_usuario FROM empresa WHERE id_empresa = ?)")->execute([$d['estado'], $id]);
+                    }
                     registrar_actividad($pdo, $u['id'], 'EMPRESA_EDITAR', 'Empresa #' . $id);
                     responder($m->obtener($id));
 
