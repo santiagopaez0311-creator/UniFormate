@@ -1,0 +1,276 @@
+{
+  "info": {
+    "name": "UniFormate API",
+    "description": "Evidencia criterio 3: login, GET, POST, PUT y DELETE de reseñas, más prueba de 401 sin sesión. Antes de correr, cambia las variables correo y contrasena (cuenta de aprendiz).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/UniFormate"
+    },
+    {
+      "key": "correo",
+      "value": "tu_correo@ejemplo.com"
+    },
+    {
+      "key": "contrasena",
+      "value": "tu_contrasena"
+    },
+    {
+      "key": "id_empresa",
+      "value": "1"
+    },
+    {
+      "key": "id_resena",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. POST Login (Cliente)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 con el usuario', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"rol\": \"Cliente\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/auth.php?accion=login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "auth.php"
+          ],
+          "query": [
+            {
+              "key": "accion",
+              "value": "login"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. GET Listar reseñas de una empresa",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 con la lista', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/calificaciones.php?empresa={{id_empresa}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "calificaciones.php"
+          ],
+          "query": [
+            {
+              "key": "empresa",
+              "value": "{{id_empresa}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. POST Crear reseña",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "// Guarda el id de la reseña creada para usarlo en PUT y DELETE",
+              "var j = null;",
+              "try { j = pm.response.json(); } catch (e) {}",
+              "var id = j && (j.id || j.id_calificacion || (j.data && (j.data.id || j.data.id_calificacion)));",
+              "if (id) { pm.collectionVariables.set('id_resena', id); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_empresa\": 1,\n  \"puntuacion\": 5,\n  \"comentario\": \"Muy buena atención\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/calificaciones.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "calificaciones.php"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. PUT Editar reseña",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntuacion\": 4,\n  \"comentario\": \"Buena atención, comentario editado\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/calificaciones.php?id={{id_resena}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "calificaciones.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{id_resena}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. DELETE Eliminar reseña",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/calificaciones.php?id={{id_resena}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "calificaciones.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{id_resena}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. GET sin sesión (debe dar 401)",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 sin sesión', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/controllers/api/calificaciones.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "controllers",
+            "api",
+            "calificaciones.php"
+          ]
+        }
+      }
+    }
+  ]
+}
