@@ -173,21 +173,17 @@ class AuthController
         $c = self::datosCuenta($in, $m);
 
         $empresa = limpiar($in['empresa'] ?? '', 100);
-        $nit = limpiar($in['nit'] ?? '', 30);
         $ubicacion = limpiar($in['ubicacion'] ?? '', 150);
         $whatsapp = limpiar($in['whatsapp'] ?? '', 15);
 
         if (mb_strlen($empresa) < 3) {
             fallar('Escribe el nombre de la empresa (mínimo 3 caracteres).', 422);
         }
-        if (!preg_match('/^\d{6,12}(-\d)?$/', $nit)) {
-            fallar('NIT no válido. Ejemplo: 900111222-3', 422);
-        }
         if (mb_strlen($ubicacion) < 3) {
             fallar('Escribe la ubicación de la empresa.', 422);
         }
-        if (!preg_match('/^\<d>9</d>$/', $whatsapp)) {
-            fallar('El WhatsApp debe tener 9 dígitos.', 422);
+        if (!preg_match('/^\d{10}$/', $whatsapp)) {
+            fallar('El WhatsApp debe tener 10 dígitos.', 422);
         }
 
         $pdo->beginTransaction();
@@ -195,14 +191,14 @@ class AuthController
             // Queda inactiva (estado 0) hasta que un administrador la apruebe
             $idUsuario = $m->crear($c + ['rol' => 'Empresa', 'estado' => 0]);
             (new Empresa($pdo))->crear([
-                'nombre' => $empresa, 'nit' => $nit, 'ubicacion' => $ubicacion, 'whatsapp' => $whatsapp,
+                'nombre' => $empresa, 'ubicacion' => $ubicacion, 'whatsapp' => $whatsapp,
                 'telefono' => $whatsapp, 'correo' => $c['correo'], 'id_usuario' => $idUsuario, 'estado' => 0,
             ]);
             $pdo->commit();
         } catch (PDOException $e) {
             $pdo->rollBack();
             if ($e->getCode() === '23000') {
-                fallar('Ese correo o ese NIT ya están registrados.', 409);
+                fallar('Ese correo ya está registrado.', 409);
             }
             throw $e;
         }
