@@ -186,8 +186,8 @@ class AuthController
         if (mb_strlen($ubicacion) < 3) {
             fallar('Escribe la ubicación de la empresa.', 422);
         }
-        if (!preg_match('/^\d{10}$/', $whatsapp)) {
-            fallar('El WhatsApp debe tener 10 dígitos.', 422);
+        if (!preg_match('/^\<d>9</d>$/', $whatsapp)) {
+            fallar('El WhatsApp debe tener 9 dígitos.', 422);
         }
 
         $pdo->beginTransaction();

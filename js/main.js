@@ -39,8 +39,8 @@ const PAGES={
  anon:['index','comparador','empresas','resenas','nosotros','contacto'],
  Cliente:['index','comparador','empresas','resenas','nosotros','contacto','panel'],
  Empresa:['index','comparador','empresas','resenas','panel'],
- Administrador:['index','comparador','empresas','resenas','nosotros','contacto','panel']};
-const LABEL={index:'Catálogo',comparador:'Comparador',empresas:'Empresas',nosotros:'Nosotros',contacto:'Contáctanos',resenas:'Reseñas'};
+  Administrador:['index','comparador','empresas','resenas','nosotros','contacto','panel','reportes']};
+const LABEL={index:'Catálogo',comparador:'Comparador',empresas:'Empresas',nosotros:'Nosotros',contacto:'Contáctanos',resenas:'Reseñas',reportes:'Reportes'};
 const PANEL={Cliente:'Mis reseñas',Empresa:'Mi empresa',Administrador:'Administración'};
 const DESC={Cliente:'Compara uniformes y deja tus reseñas.',Empresa:'Actualiza tus prendas, precios y datos de contacto en tu panel.',Administrador:'Gestiona usuarios, empresas y prendas, y modera reseñas.'};
 const perm=PAGES[u?u.rol:'anon'];
@@ -224,6 +224,8 @@ const PG={
    if(e.target.checked){if(sel.length>=4){e.target.checked=false;return alert('Puedes comparar máximo 4 empresas.')}sel.push(c)}else sel=sel.filter(x=>x!==c);
    save();table()};
   table();
+     fichaBox().innerHTML='<p class="ficha-hint no-print"><i class="fa-solid fa-circle-info"></i> Elige tu empresa y pulsa «Ver local» para ver su foto y cómo llegar. <button class="btn btn-sm" type="button" id="cmp-print"><i class="fa-solid fa-file-pdf"></i> Imprimir / PDF</button></p>';
+   $('#cmp-print').onclick=()=>window.print();
  },
 
  nosotros(){},

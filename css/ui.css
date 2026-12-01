@@ -193,3 +193,12 @@ body[data-page="panel"] #tabs .btn.on{background:linear-gradient(135deg,#39a900,
 
 body[data-page="nosotros"] main h1,body[data-page="nosotros"] main .page-title{margin:8px 0 14px !important}
 body[data-page="nosotros"] main :is(.hero-grid,.about-grid,.two-col){align-items:start !important;align-content:start !important;row-gap:12px !important}
+
+
+@media print{
+ .header,.footer,.no-print{display:none !important}
+ html,body{background:#fff !important;color:#000 !important}
+ body[data-page="comparador"] #chips,body[data-page="comparador"] #tabla .btn{display:none !important}
+ body[data-page="comparador"] #tabla th{background:#39a900 !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body[data-page="comparador"] #tabla td,body[data-page="comparador"] .sum-card{color:#000 !important}
+}

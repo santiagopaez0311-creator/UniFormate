@@ -1,0 +1,8 @@
+fix(ui): header ordenado, aviso animado, panel del aprendiz y aprobación de empresas
+
+- Header en dos filas (marca y acciones arriba, menú abajo) y burbuja del enlace activo dentro del header
+- Aviso animado al enviar el registro de empresa o crear una cuenta, con el mismo estilo de Mi perfil
+- Mi perfil: el botón Cerrar cierra la ventana (también con clic afuera o Esc); el aprendiz ya no ve su rol en el saludo ni en el header
+- Panel: el aprendiz entra a "Mis reseñas" sin volver al inicio (views/panel.php admite el rol Cliente)
+- Panel de administrador: botones Guardar y Cancelar en una fila ordenada
+- Empresas: al aprobar o desactivar una empresa también se activa o desactiva a su dueño; la empresa ve sus prendas en su panel aunque esté pendiente
