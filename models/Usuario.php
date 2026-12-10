@@ -80,19 +80,10 @@ class Usuario
             ->execute([password_hash($contrasena, PASSWORD_DEFAULT), $id]);
     }
 
+    // Baja lógica: el usuario NO se borra (conserva sus reseñas, comparaciones e historial).
+    // Queda desactivado: ya no puede iniciar sesión. Se reactiva editándolo (Activo = Sí).
     public function eliminar(int $id): void
     {
-        $this->pdo->beginTransaction();
-        try {
-            $this->pdo->prepare('DELETE FROM detalle_comparacion WHERE id_comparacion IN (SELECT id_comparacion FROM comparacion WHERE id_usuario = ?)')->execute([$id]);
-            foreach (['comparacion', 'calificacion', 'reporte', 'historial_actividad'] as $t) {
-                $this->pdo->prepare("DELETE FROM $t WHERE id_usuario = ?")->execute([$id]);
-            }
-            $this->pdo->prepare('DELETE FROM usuario WHERE id_usuario = ?')->execute([$id]);
-            $this->pdo->commit();
-        } catch (Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
-        }
+        $this->pdo->prepare('UPDATE usuario SET estado = 0 WHERE id_usuario = ?')->execute([$id]);
     }
 }

@@ -35,7 +35,7 @@ class EmpresaController
                         fallar('Solo puedes editar tu propia empresa.', 403);
                     }
                     $m->obtener($id) ?? fallar('Empresa no encontrada.', 404);
-                                        $d = self::datos(entrada(), $admin, false);
+                    $d = self::datos(entrada(), $admin, false);
                     $m->actualizar($id, $d);
                     if ($admin && array_key_exists('estado', $d)) { // aprobar o desactivar la empresa también activa o desactiva a su dueño
                         $pdo->prepare("UPDATE usuario SET estado = ? WHERE rol = 'Empresa' AND id_usuario = (SELECT id_usuario FROM empresa WHERE id_empresa = ?)")->execute([$d['estado'], $id]);
@@ -43,13 +43,13 @@ class EmpresaController
                     registrar_actividad($pdo, $u['id'], 'EMPRESA_EDITAR', 'Empresa #' . $id);
                     responder($m->obtener($id));
 
-                case 'DELETE':
+                case 'DELETE': // NO borra: desactiva (baja lógica)
                     $u = exigir_api(['Administrador']);
                     $id || fallar('Falta el id de la empresa (?id=).', 422);
                     $m->obtener($id) ?? fallar('Empresa no encontrada.', 404);
                     $m->eliminar($id);
-                    registrar_actividad($pdo, $u['id'], 'EMPRESA_ELIMINAR', 'Empresa #' . $id);
-                    responder(['mensaje' => 'Empresa eliminada']);
+                    registrar_actividad($pdo, $u['id'], 'EMPRESA_DESACTIVAR', 'Empresa #' . $id);
+                    responder(['mensaje' => 'Empresa desactivada']);
 
                 default:
                     fallar('Método no permitido.', 405);
@@ -63,7 +63,7 @@ class EmpresaController
     private static function datos(array $in, bool $admin, bool $crear): array
     {
         $d = [];
-        foreach (['nombre' => 100, 'slogan' => 150, 'ubicacion' => 150, 'whatsapp' => 15, 'telefono' => 30, 'correo' => 100, 'descripcion' => 500] as $k => $max) {
+        foreach (['nombre' => 100, 'slogan' => 150, 'ubicacion' => 150, 'whatsapp' => 15, 'telefono' => 30, 'correo' => 100, 'descripcion' => 500, 'horario' => 150, 'metodo_pago' => 150, 'foto_local' => 120, 'maps_url' => 500] as $k => $max) {
             if (array_key_exists($k, $in)) {
                 $d[$k] = limpiar($in[$k], $max) ?: null;
             }
@@ -76,7 +76,7 @@ class EmpresaController
         }
         if ($admin) {
             if (array_key_exists('nit', $in)) {
-                $d['nit'] = limpiar($in['nit'], 30);
+                $d['nit'] = limpiar($in['nit'], 30) ?: null; // el NIT es opcional
             }
             if (array_key_exists('estado', $in)) {
                 $d['estado'] = (int)(bool)$in['estado'];
@@ -98,8 +98,17 @@ class EmpresaController
         if (!empty($d['whatsapp']) && !preg_match('/^\d{10}$/', $d['whatsapp'])) {
             fallar('El WhatsApp debe tener 10 dígitos.', 422);
         }
+        if (!empty($d['nit']) && !preg_match('/^\d{6,12}(-\d)?$/', $d['nit'])) {
+            fallar('NIT no válido. Ejemplo: 900111222-3 (o déjalo vacío).', 422);
+        }
+        if (!empty($d['foto_local']) && !preg_match('/^[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/i', $d['foto_local'])) {
+            fallar('La foto debe ser el nombre de un archivo .jpg, .png o .webp, sin espacios ni carpetas.', 422);
+        }
+        if (!empty($d['maps_url']) && !preg_match('#^https://#i', $d['maps_url'])) {
+            fallar('El enlace de Google Maps debe empezar por https://', 422);
+        }
         if ($crear) {
-            foreach (['nombre', 'nit', 'id_usuario'] as $req) {
+            foreach (['nombre', 'id_usuario'] as $req) {
                 if (empty($d[$req])) {
                     fallar("Falta el campo obligatorio: $req.", 422);
                 }

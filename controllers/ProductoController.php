@@ -12,6 +12,10 @@ class ProductoController
         try {
             switch (metodo()) {
                 case 'GET':
+                    if (!empty($_GET['descontinuados'])) { // historial de prendas descontinuadas (panel)
+                        $u = exigir_api(['Administrador', 'Empresa']);
+                        responder($m->listarDescontinuados($u['rol'] === 'Empresa' ? (int)$u['empresa_id'] : null));
+                    }
                     if ($id) {
                         $p = $m->obtener($id) ?? fallar('Producto no encontrado.', 404);
                         responder($p);
@@ -33,7 +37,24 @@ class ProductoController
 
                 case 'POST':
                     $u = exigir_api(['Administrador', 'Empresa']);
+                    if (($_GET['accion'] ?? '') === 'restaurar') { // devuelve una prenda descontinuada al catálogo
+                        $id || fallar('Falta el id de la prenda (?id=).', 422);
+                        $actual = $m->obtener($id) ?? fallar('Producto no encontrado.', 404);
+                        self::verificarDueno($u, $actual);
+                        if (!$actual['descontinuado']) {
+                            fallar('Esa prenda no está descontinuada.', 409);
+                        }
+                        $m->restaurar($id);
+                        registrar_actividad($pdo, $u['id'], 'PRODUCTO_RESTAURAR', 'Producto #' . $id);
+                        responder(['mensaje' => 'Prenda restaurada']);
+                    }
                     $d = self::datos(entrada(), $u, true, $pdo);
+                    $previo = $m->existe((int)$d['empresaId'], $d['prenda'], $d['programa']);
+                    if ($previo) {
+                        fallar($previo['descontinuado']
+                            ? 'Esa prenda está descontinuada. Restáurala desde la pestaña «Descontinuadas».'
+                            : 'Esa empresa ya tiene esa prenda para ese programa. Edítala en lugar de crearla de nuevo.', 409);
+                    }
                     $nuevo = $m->crear($d);
                     registrar_actividad($pdo, $u['id'], 'PRODUCTO_CREAR', 'Producto #' . $nuevo);
                     responder($m->obtener($nuevo), 201);
@@ -43,18 +64,24 @@ class ProductoController
                     $id || fallar('Falta el id del producto (?id=).', 422);
                     $actual = $m->obtener($id) ?? fallar('Producto no encontrado.', 404);
                     self::verificarDueno($u, $actual);
+                    if ($actual['descontinuado']) {
+                        fallar('Esa prenda está descontinuada. Restáurala para poder editarla.', 409);
+                    }
                     $m->actualizar($id, self::datos(entrada(), $u, false, $pdo));
                     registrar_actividad($pdo, $u['id'], 'PRODUCTO_EDITAR', 'Producto #' . $id);
                     responder($m->obtener($id));
 
-                case 'DELETE':
+                case 'DELETE': // NO borra: descontinúa (la prenda deja de verse, pero se conserva en la base de datos)
                     $u = exigir_api(['Administrador', 'Empresa']);
                     $id || fallar('Falta el id del producto (?id=).', 422);
                     $actual = $m->obtener($id) ?? fallar('Producto no encontrado.', 404);
                     self::verificarDueno($u, $actual);
-                    $m->eliminar($id);
-                    registrar_actividad($pdo, $u['id'], 'PRODUCTO_ELIMINAR', 'Producto #' . $id);
-                    responder(['mensaje' => 'Producto eliminado']);
+                    if ($actual['descontinuado']) {
+                        fallar('Esa prenda ya está descontinuada.', 409);
+                    }
+                    $m->descontinuar($id, (int)$u['id'], limpiar($_GET['motivo'] ?? '', 150));
+                    registrar_actividad($pdo, $u['id'], 'PRODUCTO_DESCONTINUAR', 'Producto #' . $id);
+                    responder(['mensaje' => 'Prenda descontinuada']);
 
                 default:
                     fallar('Método no permitido.', 405);

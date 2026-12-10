@@ -109,7 +109,7 @@ function crud(el,o){
   el.innerHTML=`<div class="crud"><div class="crud-head"><h3>${o.title}</h3>${can(o.add)?'<button class="btn btn-sm" data-a="new" type="button">+ Nuevo</button>':''}</div>
 <p class="${ok?'form-feedback success':'error-message'}" id="crud-msg" ${ok?'style="display:block"':''}>${esc(msg)}</p>
 <form class="crud-form" hidden novalidate>${o.fields.map(field).join('')}<p class="error-message"></p><div class="crud-acciones"><button class="btn btn-sm">Guardar</button><button type="button" class="btn btn-sm btn-light" data-a="cancel">Cancelar</button></div></form>
-<div class="table-wrapper"><table><thead><tr>${o.cols.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${o.cols.map(c=>`<td>${c.fmt?c.fmt(r):esc(r[c.k])}</td>`).join('')}<td class="acts">${can(o.edit,r)?`<button class="btn btn-sm btn-light" data-a="edit" data-id="${r.id}">Editar</button>`:''}${can(o.del,r)?`<button class="btn btn-sm btn-danger" data-a="del" data-id="${r.id}">Eliminar</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${o.cols.length+1}">Sin registros.</td></tr>`}</tbody></table></div></div>`;
+<div class="table-wrapper"><table><thead><tr>${o.cols.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${o.cols.map(c=>`<td>${c.fmt?c.fmt(r):esc(r[c.k])}</td>`).join('')}<td class="acts">${can(o.edit,r)?`<button class="btn btn-sm btn-light" data-a="edit" data-id="${r.id}">Editar</button>`:''}${(o.extra||[]).map(x=>`<button class="btn btn-sm btn-light" data-a="x-${x.id}" data-id="${r.id}">${x.label}</button>`).join('')}${can(o.del,r)?`<button class="btn btn-sm btn-danger" data-a="del" data-id="${r.id}">${o.delLabel||'Eliminar'}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${o.cols.length+1}">Sin registros.</td></tr>`}</tbody></table></div></div>`;
  }
  el.onclick=async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
@@ -117,8 +117,9 @@ function crud(el,o){
   if(a==='new'){editing=null;f.reset();f.hidden=false}
   else if(a==='cancel')f.hidden=true;
   else if(a==='edit'){const r=rows.find(x=>x.id===id);editing=id;f.hidden=false;o.fields.forEach(c=>f.elements[c.k].value=c.type==='password'?'':(r[c.k]??''))}
-  else if(a==='del'&&confirm('¿Eliminar este registro?')){
-   try{await o.remove(id);await draw('Registro eliminado.',true)}catch(x){await draw(x.message)}}
+  else if(a.startsWith('x-')){const x=o.extra.find(z=>'x-'+z.id===a);try{await x.run(id);await draw(x.ok||'Listo.',true)}catch(x2){await draw(x2.message)}}
+  else if(a==='del'&&confirm(o.delMsg||'¿Eliminar este registro?')){
+   try{await o.remove(id);await draw(o.delOk||'Registro eliminado.',true)}catch(x){await draw(x.message)}}
  };
  el.onsubmit=async e=>{
   e.preventDefault();const f=e.target,v={};let bad=false;
@@ -198,6 +199,23 @@ const PG={
    if(i.mejor_precio)return '<small class="diff-best">✔ Más económico</small>';
    if(i.diferencia===0)return '<small class="diff-eq">Mismo precio</small>';
    return `<small class="diff-up">+${money(i.diferencia)} (+${i.diferencia_pct}%) frente al más barato</small>`};
+
+  /* Ficha del local: foto, dirección, horario, pago y cómo llegar */
+  const fichaBox=()=>{let b=$('#ficha');if(!b){out.insertAdjacentHTML('afterend','<div id="ficha"></div>');b=$('#ficha')}return b};
+  const mapa=e=>e.maps_url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((e.ubicacion||'')+(/bogot/i.test(e.ubicacion||'')?'':', Bogotá, Colombia'))}`;
+  const ficha=id=>{const e=EMP.find(x=>x.id===id);if(!e)return;
+   const foto=e.foto_local?`${BASE}/public/img/empresas/${encodeURIComponent(e.foto_local)}`:'';
+   const b=fichaBox();
+   b.innerHTML=`<article class="ficha"><div class="ficha-foto"><div class="ficha-img"><div class="ficha-vacia"><i class="fa-solid fa-store"></i><span>Foto del local próximamente</span></div>${foto?`<img src="${foto}" alt="Local de ${esc(e.nombre)}" onerror="this.remove()">`:''}</div></div>
+<div class="ficha-info"><h3>${esc(e.nombre)}</h3>
+<p><i class="fa-solid fa-location-dot"></i><span>${esc(e.ubicacion)}</span></p>
+${e.horario?`<p><i class="fa-regular fa-clock"></i><span>${esc(e.horario)}</span></p>`:''}
+${e.metodo_pago?`<p><i class="fa-solid fa-wallet"></i><span>${esc(e.metodo_pago)}</span></p>`:''}
+<p><i class="fa-solid fa-phone"></i><span>${esc(e.telefono)}</span></p>
+<p><i class="fa-solid fa-truck"></i><span>Entrega: ${esc(e.entrega)} días</span></p>
+<div class="ficha-acc"><a class="btn" href="${mapa(e)}" target="_blank" rel="noopener"><i class="fa-solid fa-route"></i> Cómo llegar</a><a class="btn btn-wa" href="${wa(e)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a><a class="btn btn-light" href="${VIEW('resenas')}?e=${e.id}">Ver reseñas</a></div></div></article>`;
+   b.scrollIntoView({behavior:'smooth',block:'center'})};
+
   const render=d=>{
    const E=d.empresas,n=E.length,R=d.resumen;
    res.innerHTML=`<div class="summary">${[['fa-tag','Más económica',R.mas_economica],['fa-medal','Mejor calidad',R.mejor_calidad],['fa-star','Mejor calificada',R.mejor_calificada],['fa-truck','Entrega más rápida',R.entrega_rapida]].map(([i,t,x])=>`<div class="sum-card"><i class="fa-solid ${i}"></i><small>${t}</small><strong>${x?esc(x.nombre):'Empate / sin datos'}</strong>${x&&x.detalle?`<span>${esc(x.detalle)}</span>`:''}</div>`).join('')}</div>`;
@@ -212,20 +230,21 @@ const PG={
     h+=row('Tela',p.items.map(i=>i?[esc(i.tela),false]:['—',false]));
     h+=row('Calidad',p.items.map(i=>i?[esc(i.calidad),i.mejor_calidad]:['—',false]));
    });
-   h+=row('Contacto',E.map(e=>[`<a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="${wa(e)}">WhatsApp</a>`,false]));
+   h+=row('Contacto',E.map(e=>[`<a class="btn btn-sm btn-wa" target="_blank" rel="noopener" href="${wa(e)}">WhatsApp</a> <button class="btn btn-sm" type="button" data-ficha="${e.id}"><i class="fa-solid fa-location-dot"></i> Ver local</button>`,false]));
    out.innerHTML=h+'</tbody></table>';
+   fichaBox().innerHTML='<p class="ficha-hint no-print"><i class="fa-solid fa-circle-info"></i> Elige tu empresa y pulsa «Ver local» para ver su foto y cómo llegar. <button class="btn btn-sm" type="button" id="cmp-print"><i class="fa-solid fa-file-pdf"></i> Imprimir / PDF</button></p>';
+   $('#cmp-print').onclick=()=>window.print();
   };
   const table=async()=>{
-   if(sel.length<2){res.innerHTML='';out.innerHTML='<p class="no-results">Selecciona de 2 a 4 empresas para comparar.</p>';return}
+   if(sel.length<2){res.innerHTML='';fichaBox().innerHTML='';out.innerHTML='<p class="no-results">Selecciona de 2 a 4 empresas para comparar.</p>';return}
    try{render(await api('comparar',{query:{empresas:sel.join(',')}}))}
    catch(x){res.innerHTML='';out.innerHTML=`<p class="no-results">${esc(x.message)}</p>`}
   };
+  out.onclick=e=>{const b=e.target.closest('[data-ficha]');if(b)ficha(+b.dataset.ficha)};
   chips.onchange=e=>{const c=+e.target.dataset.c;if(!c)return;
    if(e.target.checked){if(sel.length>=4){e.target.checked=false;return alert('Puedes comparar máximo 4 empresas.')}sel.push(c)}else sel=sel.filter(x=>x!==c);
    save();table()};
   table();
-     fichaBox().innerHTML='<p class="ficha-hint no-print"><i class="fa-solid fa-circle-info"></i> Elige tu empresa y pulsa «Ver local» para ver su foto y cómo llegar. <button class="btn btn-sm" type="button" id="cmp-print"><i class="fa-solid fa-file-pdf"></i> Imprimir / PDF</button></p>';
-   $('#cmp-print').onclick=()=>window.print();
  },
 
  nosotros(){},
@@ -309,28 +328,34 @@ const PG={
    fields:[...(own?[]:[{k:'empresaId',label:'Empresa',options:empOpts,num:1}]),{k:'prenda',label:'Prenda',options:opt(PRENDAS)},{k:'programa',label:'Programa',options:opt(PROGS)},{k:'precio',label:'Precio (COP)',type:'number',num:1},{k:'tela',label:'Tela'},{k:'calidad',label:'Calidad',options:opt(CALIDADES)},{k:'talla',label:'Talla',opt:1},{k:'disponible',label:'Disponible',options:YN,num:1}],
    add:true,edit:true,del:true,
    save:(v,id)=>api('productos',{method:id?'PUT':'POST',query:id?{id}:{},body:v}),
-   remove:id=>api('productos',{method:'DELETE',query:{id}})};
+   remove:id=>{const m=prompt('Motivo (opcional):','');return api('productos',{method:'DELETE',query:{id,motivo:m||''}})},delLabel:'Descontinuar',delMsg:'¿Descontinuar esta prenda? Dejará de verse en la página, pero se conserva en la base de datos.',delOk:'Prenda descontinuada.'};
 
-  const empBase=[{k:'nombre',label:'Nombre'},{k:'slogan',label:'Eslogan',opt:1},{k:'ubicacion',label:'Ubicación'},{k:'whatsapp',label:'WhatsApp (10 dígitos)'},{k:'telefono',label:'Teléfono'},{k:'correo',label:'Correo',type:'email',opt:1},{k:'entrega',label:'Días de entrega',type:'number'},{k:'descripcion',label:'Descripción',opt:1}];
+     const desc={title:'Prendas descontinuadas',load:()=>api('productos',{query:{descontinuados:1}}),
+   cols:[{label:'Empresa',fmt:r=>esc(r.empresa)},{k:'prenda',label:'Prenda'},{k:'programa',label:'Programa'},{label:'Precio',fmt:r=>money(r.precio)},{k:'motivo',label:'Motivo'},{k:'fecha',label:'Fecha'},{k:'por',label:'Por'}],
+   fields:[],extra:[{id:'restaurar',label:'Restaurar',ok:'Prenda restaurada.',run:id=>api('productos',{method:'POST',query:{accion:'restaurar',id}})}]};
+
+    const empBase=[{k:'nombre',label:'Nombre'},{k:'slogan',label:'Eslogan',opt:1},{k:'ubicacion',label:'Ubicación'},{k:'whatsapp',label:'WhatsApp (10 dígitos)'},{k:'telefono',label:'Teléfono'},{k:'correo',label:'Correo',type:'email',opt:1},{k:'entrega',label:'Días de entrega',type:'number'},{k:'descripcion',label:'Descripción',opt:1},{k:'horario',label:'Horario de atención',opt:1},{k:'metodo_pago',label:'Métodos de pago (ej: Efectivo, Nequi, transferencia)',opt:1},{k:'foto_local',label:'Foto del local (archivo en public/img/empresas, ej: mi-local.jpg)',opt:1},{k:'maps_url',label:'Enlace de Google Maps (opcional, el corto de Compartir)',opt:1}];
   const empCols=[{k:'nombre',label:'Nombre'},{k:'ubicacion',label:'Ubicación'},{k:'whatsapp',label:'WhatsApp'},{k:'telefono',label:'Teléfono'},{k:'entrega',label:'Entrega (días)'}];
   const tabs=[];
   if(own){
    tabs.push(['Datos de mi empresa',{title:'Datos de mi empresa',load:async()=>[await api('empresas',{query:{id:u.empresa_id}})],cols:empCols,fields:empBase,edit:true,
     save:(v,id)=>api('empresas',{method:'PUT',query:{id},body:v})}]);
    tabs.push(['Mis prendas',uni]);
+      tabs.push(['Descontinuadas',desc]);
   }else{
    tabs.push(['Usuarios',{title:'Usuarios',load:()=>api('usuarios'),
     cols:[{k:'nombre',label:'Nombre'},{k:'correo',label:'Correo'},{k:'rol',label:'Rol'},{label:'Empresa',fmt:r=>r.empresa?esc(r.empresa):'—'},{label:'Activo',fmt:r=>r.estado?'Sí':'No'}],
     fields:[{k:'nombre',label:'Nombre'},{k:'correo',label:'Correo',type:'email'},{k:'telefono',label:'Teléfono',opt:1},{k:'rol',label:'Rol',options:opt(['Cliente','Empresa','Administrador'])},{k:'estado',label:'Activo',options:YN,num:1},{k:'contrasena',label:'Contraseña (al editar, vacío = no cambiar)',type:'password',onlyNew:1}],
     add:true,edit:true,del:r=>r.id!==u.id,
     save:(v,id)=>api('usuarios',{method:id?'PUT':'POST',query:id?{id}:{},body:v}),
-    remove:id=>api('usuarios',{method:'DELETE',query:{id}})}]);
+    remove:id=>api('usuarios',{method:'DELETE',query:{id}}),delLabel:'Desactivar',delMsg:'¿Desactivar este usuario? No podrá iniciar sesión, pero se conserva en la base de datos.',delOk:'Usuario desactivado.'}]);
    tabs.push(['Empresas',{title:'Empresas',load:()=>api('empresas',{query:{todas:1}}),cols:[...empCols,{label:'Activa',fmt:r=>r.estado?'Sí':'No'}],
-    fields:[...empBase.slice(0,1),{k:'nit',label:'NIT'},{k:'id_usuario',label:'Usuario dueño (rol Empresa)',options:owners,num:1},...empBase.slice(1),{k:'estado',label:'Activa',options:YN,num:1}],
+    fields:[...empBase.slice(0,1),{k:'nit',label:'NIT (opcional)',opt:1},{k:'id_usuario',label:'Usuario dueño (rol Empresa)',options:owners,num:1},...empBase.slice(1),{k:'estado',label:'Activa',options:YN,num:1}],
     add:true,edit:true,del:true,
     save:(v,id)=>api('empresas',{method:id?'PUT':'POST',query:id?{id}:{},body:v}),
-    remove:id=>api('empresas',{method:'DELETE',query:{id}})}]);
+    remove:id=>api('empresas',{method:'DELETE',query:{id}}),delLabel:'Desactivar',delMsg:'¿Desactivar esta empresa? Dejará de verse en la página, pero se conserva en la base de datos.',delOk:'Empresa desactivada.'}]);
    tabs.push(['Prendas',uni]);
+      tabs.push(['Descontinuadas',desc]);
    tabs.push(['Mensajes',msgCfg]);
   }
   $('#tabs').innerHTML=tabs.map((t,i)=>`<button class="btn btn-sm btn-light" data-i="${i}" type="button">${t[0]}</button>`).join('');

@@ -1,0 +1,61 @@
+/* css/tema.css · paleta suave para modo claro y modo oscuro (se carga al final).
+   Conserva el verde de UniFormate (#39a900 / #00913f); cambia los neutros. */
+:root{--uf-verde:#39a900;--uf-verde-osc:#00913f}
+
+html[data-theme="light"]{
+ color-scheme:light;
+ --uf-bg:#E3E9DE;
+ --uf-surface:#EEF3E9;
+ --uf-surface-2:#D8E1D1;
+ --uf-input:#F3F6EF;
+ --uf-text:#1B2A1F;
+ --uf-muted:#46594B;
+ --uf-border:#B7C6AF;
+ --uf-verde-texto:#1F6B00;
+ --uf-sombra:0 6px 18px rgba(27,42,31,.12);
+}
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --uf-bg:#0D120F;
+ --uf-surface:#17201A;
+ --uf-surface-2:#212C24;
+ --uf-input:#1C2720;
+ --uf-text:#E3EBE5;
+ --uf-muted:#9CB0A1;
+ --uf-border:#2C3B31;
+ --uf-verde-texto:#7DDC4A;
+ --uf-sombra:0 6px 18px rgba(0,0,0,.5);
+}
+
+@media screen{
+ html,body{background-color:var(--uf-bg) !important;color:var(--uf-text) !important}
+ body{transition:background-color .3s,color .3s}
+ ::selection{background:rgba(57,169,0,.35)}
+
+ .company-card,.review-form-box,.user-review,.crud,.ficha,.rep-doc,.sum-card,.login-box,.aviso-box,#perfil-form{
+  background-color:var(--uf-surface) !important;color:var(--uf-text) !important;box-shadow:var(--uf-sombra)}
+ .welcome,.ficha-hint,.rep-filtros{background-color:var(--uf-surface-2) !important;color:var(--uf-text) !important}
+ .crud-form{background-color:var(--uf-surface-2) !important}
+
+ input,select,textarea{background-color:var(--uf-input) !important;color:var(--uf-text) !important;border:1px solid var(--uf-border) !important}
+ input::placeholder,textarea::placeholder{color:var(--uf-muted) !important;opacity:1}
+ input:focus,select:focus,textarea:focus{outline:2px solid var(--uf-verde);outline-offset:1px;border-color:var(--uf-verde) !important}
+ .form-group>label{color:var(--uf-text) !important}
+
+ small,.muted,.copyright{color:var(--uf-muted)}
+ p,li,td{color:var(--uf-text)}
+ .page-title,h1,h2,h3,h4{color:var(--uf-text)}
+ a{color:var(--uf-verde-texto)}
+ .crud-head h3,.ficha-info h3,.aviso-box h3,.rep-cabecera h2,#perfil-form h3,.hero .tagline,.subheading,.ficha-info p i{color:var(--uf-verde-texto) !important}
+
+ .table-wrapper,#tabla{background-color:var(--uf-surface)}
+ td{border-bottom-color:var(--uf-border)}
+
+ .btn-light{background-color:var(--uf-surface-2) !important;color:var(--uf-text) !important;border:1px solid var(--uf-border) !important}
+ .header .btn-light{background-color:#DCE8D5 !important;color:#14411F !important;border:none !important}
+ .header .btn-light:hover{background-color:#EAF2E4 !important}
+
+ .footer{background-color:var(--uf-surface-2) !important;color:var(--uf-muted) !important}
+
+ html[data-theme="dark"] .hero-media img,html[data-theme="dark"] .ficha-img img{filter:brightness(.92) contrast(1.03)}
+}

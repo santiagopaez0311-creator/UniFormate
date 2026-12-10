@@ -26,9 +26,9 @@ foreach ($ids as $id) {
 $niv = ['Standard' => 1, 'Alta' => 2, 'Premium' => 3];
 $nom = [1 => 'Standard', 2 => 'Alta', 3 => 'Premium'];
 
-// productos disponibles de las empresas elegidas
+// productos disponibles de las empresas elegidas (las prendas descontinuadas no se comparan)
 $in = implode(',', array_fill(0, count($ids), '?'));
-$s = $pdo->prepare("SELECT id_producto, id_empresa, prenda, tela, calidad, precio FROM producto WHERE disponibilidad = 1 AND id_empresa IN ($in)");
+$s = $pdo->prepare("SELECT id_producto, id_empresa, prenda, tela, calidad, precio FROM producto WHERE disponibilidad = 1 AND descontinuado = 0 AND id_empresa IN ($in)");
 $s->execute($ids);
 
 $mat = [];      // $mat[prenda][empresa] = producto más barato de esa prenda

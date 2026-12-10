@@ -11,7 +11,7 @@ try {
     switch (metodo()) {
         case 'GET':
             $emp = (int)($_GET['empresa'] ?? 0);
-            $s = $pdo->prepare($SEL . ($emp ? ' WHERE c.id_empresa = ?' : '') . ' ORDER BY c.fecha DESC, c.id_calificacion DESC');
+                        $s = $pdo->prepare($SEL . ' WHERE c.eliminada = 0' . ($emp ? ' AND c.id_empresa = ?' : '') . ' ORDER BY c.fecha DESC, c.id_calificacion DESC');
             $s->execute($emp ? [$emp] : []);
             responder(array_map(function ($r) {
                 $r['id'] = (int)$r['id'];
@@ -38,12 +38,23 @@ try {
             if (!$ok->fetchColumn()) {
                 fallar('La empresa no existe.', 404);
             }
+                        $previa = $pdo->prepare('SELECT id_calificacion, eliminada FROM calificacion WHERE id_usuario = ? AND id_empresa = ?');
+            $previa->execute([$u['id'], $idEmp]);
+            $ya = $previa->fetch();
+            if ($ya && !(int)$ya['eliminada']) {
+                fallar('Ya calificaste esta empresa. Edita tu reseña en lugar de crear otra.', 409);
+            }
             try {
-                $pdo->prepare('INSERT INTO calificacion (id_usuario, id_empresa, puntuacion, comentario) VALUES (?, ?, ?, ?)')
-                    ->execute([$u['id'], $idEmp, $punt, $com]);
+                if ($ya) { // estaba oculta: se reactiva con el contenido nuevo (la clave única no permite otra fila)
+                    $pdo->prepare('UPDATE calificacion SET puntuacion = ?, comentario = ?, fecha = NOW(), eliminada = 0 WHERE id_calificacion = ?')
+                        ->execute([$punt, $com, $ya['id_calificacion']]);
+                } else {
+                    $pdo->prepare('INSERT INTO calificacion (id_usuario, id_empresa, puntuacion, comentario) VALUES (?, ?, ?, ?)')
+                        ->execute([$u['id'], $idEmp, $punt, $com]);
+                }
             } catch (PDOException $e) {
                 if (str_contains($e->getMessage(), '1062')) {
-                    fallar('Ya calificaste esta empresa. Edita tu reseña anterior en lugar de crear otra.', 409);
+                    fallar('Ya calificaste esta empresa. Edita tu reseña en lugar de crear otra.', 409);
                 }
                 throw $e;
             }
@@ -62,7 +73,7 @@ try {
             if (mb_strlen($com) < 10) {
                 fallar('El comentario debe tener al menos 10 caracteres.', 422);
             }
-            $s = $pdo->prepare('SELECT id_usuario FROM calificacion WHERE id_calificacion = ?');
+            $s = $pdo->prepare('SELECT id_usuario FROM calificacion WHERE id_calificacion = ? AND eliminada = 0');
             $s->execute([$id]);
             $autor = $s->fetchColumn();
             if ($autor === false) {
@@ -78,7 +89,7 @@ try {
         case 'DELETE':
             $u = exigir_api(['Cliente', 'Administrador']);
             $id = (int)($_GET['id'] ?? 0);
-            $s = $pdo->prepare('SELECT id_usuario FROM calificacion WHERE id_calificacion = ?');
+            $s = $pdo->prepare('SELECT id_usuario FROM calificacion WHERE id_calificacion = ? AND eliminada = 0');
             $s->execute([$id]);
             $autor = $s->fetchColumn();
             if ($autor === false) {
@@ -87,7 +98,7 @@ try {
             if ($u['rol'] !== 'Administrador' && (int)$autor !== (int)$u['id']) {
                 fallar('Solo puedes eliminar tus propias reseñas.', 403);
             }
-            $pdo->prepare('DELETE FROM calificacion WHERE id_calificacion = ?')->execute([$id]);
+            $pdo->prepare('UPDATE calificacion SET eliminada = 1 WHERE id_calificacion = ?')->execute([$id]);
             registrar_actividad($pdo, $u['id'], 'RESENA_ELIMINAR', "Reseña #$id");
             responder(['mensaje' => 'Reseña eliminada']);
 
