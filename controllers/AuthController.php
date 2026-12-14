@@ -15,6 +15,9 @@ class AuthController
         switch ($accion) {
             case 'yo':
                 responder(usuario_actual());
+            case 'correo_libre':
+                $correo = strtolower(limpiar($_GET['correo'] ?? '', 100));
+                responder(['libre' => filter_var($correo, FILTER_VALIDATE_EMAIL) !== false && !$m->porCorreo($correo)]);
             case 'login':
                 self::soloPost();
                 self::login($pdo, $m);
@@ -24,12 +27,6 @@ class AuthController
             case 'registro_empresa':
                 self::soloPost();
                 self::registroEmpresa($pdo, $m);
-            case 'registro_admin':
-                self::soloPost();
-                self::registroAdmin($pdo, $m);
-                            case 'correo_libre':
-                $correo = strtolower(limpiar($_GET['correo'] ?? '', 100));
-                responder(['libre' => filter_var($correo, FILTER_VALIDATE_EMAIL) !== false && !$m->porCorreo($correo)]);
             case 'perfil':
                 $u = exigir_api(['Cliente', 'Empresa', 'Administrador']);
                 $fila = $m->porId((int)$u['id']) ?? fallar('Usuario no encontrado.', 404);
@@ -120,7 +117,7 @@ class AuthController
         ];
     }
 
-    /* ---------- Login ---------- */
+    /* ---------- Login: el rol NO se elige, sale de la base de datos según el correo ---------- */
 
     private static function login(PDO $pdo, Usuario $m): never
     {
@@ -137,10 +134,6 @@ class AuthController
         if (!$u || !(int)$u['estado'] || !password_verify($pass, $u['contrasena'])) {
             usleep(300000); // frena intentos masivos
             fallar('Correo o contraseña incorrectos.', 401);
-        }
-        $rolElegido = limpiar($d['rol'] ?? '', 20);
-        if ($rolElegido !== '' && $rolElegido !== $u['rol']) {
-            fallar('Esta cuenta no pertenece al rol que seleccionaste.', 403);
         }
         if (password_needs_rehash($u['contrasena'], PASSWORD_DEFAULT)) {
             $m->actualizarHash((int)$u['id_usuario'], $pass);
@@ -159,13 +152,6 @@ class AuthController
         responder(['mensaje' => 'Cuenta creada. Ahora inicia sesión.'], 201);
     }
 
-    private static function registroAdmin(PDO $pdo, Usuario $m): never
-    {
-        $c = self::datosCuenta(entrada(), $m);
-        self::crearCuenta($pdo, $m, $c, 'Administrador', 0); // pendiente de aprobación
-        responder(['mensaje' => 'Solicitud enviada. Un administrador debe aprobar tu cuenta antes de que puedas ingresar.'], 201);
-    }
-
     private static function registroEmpresa(PDO $pdo, Usuario $m): never
     {
         $in = entrada();
@@ -173,36 +159,32 @@ class AuthController
         $c = self::datosCuenta($in, $m);
 
         $empresa = limpiar($in['empresa'] ?? '', 100);
-        $nit = limpiar($in['nit'] ?? '', 30);
         $ubicacion = limpiar($in['ubicacion'] ?? '', 150);
         $whatsapp = limpiar($in['whatsapp'] ?? '', 15);
 
         if (mb_strlen($empresa) < 3) {
             fallar('Escribe el nombre de la empresa (mínimo 3 caracteres).', 422);
         }
-        if (!preg_match('/^\d{6,12}(-\d)?$/', $nit)) {
-            fallar('NIT no válido. Ejemplo: 900111222-3', 422);
-        }
         if (mb_strlen($ubicacion) < 3) {
             fallar('Escribe la ubicación de la empresa.', 422);
         }
-        if (!preg_match('/^\<d>9</d>$/', $whatsapp)) {
-            fallar('El WhatsApp debe tener 9 dígitos.', 422);
+        if (!preg_match('/^\d{10}$/', $whatsapp)) {
+            fallar('El WhatsApp debe tener 10 dígitos.', 422);
         }
 
         $pdo->beginTransaction();
         try {
-            // Queda inactiva (estado 0) hasta que un administrador la apruebe
+            // Queda inactiva (estado 0) hasta que un administrador la apruebe. El NIT es opcional.
             $idUsuario = $m->crear($c + ['rol' => 'Empresa', 'estado' => 0]);
             (new Empresa($pdo))->crear([
-                'nombre' => $empresa, 'nit' => $nit, 'ubicacion' => $ubicacion, 'whatsapp' => $whatsapp,
+                'nombre' => $empresa, 'ubicacion' => $ubicacion, 'whatsapp' => $whatsapp,
                 'telefono' => $whatsapp, 'correo' => $c['correo'], 'id_usuario' => $idUsuario, 'estado' => 0,
             ]);
             $pdo->commit();
         } catch (PDOException $e) {
             $pdo->rollBack();
             if ($e->getCode() === '23000') {
-                fallar('Ese correo o ese NIT ya están registrados.', 409);
+                fallar('Ese correo ya está registrado.', 409);
             }
             throw $e;
         }
@@ -210,7 +192,7 @@ class AuthController
         responder(['mensaje' => 'Solicitud enviada. Un administrador revisará tu empresa y activará tu cuenta.'], 201);
     }
 
-    /* ---------- Mi cuenta: actualizar y eliminar ---------- */
+    /* ---------- Mi cuenta: actualizar y desactivar ---------- */
 
     private static function actualizar(PDO $pdo, Usuario $m): never
     {
@@ -260,20 +242,22 @@ class AuthController
         responder(usuario_actual());
     }
 
+    // "Eliminar mi cuenta" NO borra nada: la desactiva (baja lógica) y cierra la sesión
     private static function eliminarCuenta(PDO $pdo, Usuario $m): never
     {
         $u = exigir_api(['Cliente', 'Empresa', 'Administrador']);
         if ($u['rol'] !== 'Cliente') {
-            fallar('Solo los aprendices pueden eliminar su propia cuenta. Pídele al administrador que gestione la tuya.', 403);
+            fallar('Solo los aprendices pueden desactivar su propia cuenta. Pídele al administrador que gestione la tuya.', 403);
         }
         $d = entrada();
         $fila = $m->porId((int)$u['id']) ?? fallar('Usuario no encontrado.', 404);
         if (!password_verify((string)($d['contrasena_actual'] ?? ''), $fila['contrasena'])) {
             fallar('La contraseña actual no es correcta.', 403);
         }
+        registrar_actividad($pdo, (int)$u['id'], 'CUENTA_DESACTIVAR', 'El aprendiz desactivó su cuenta');
         $m->eliminar((int)$u['id']);
         $_SESSION = [];
         session_destroy();
-        responder(['mensaje' => 'Cuenta eliminada']);
+        responder(['mensaje' => 'Cuenta desactivada']);
     }
 }

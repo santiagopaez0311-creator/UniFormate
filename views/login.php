@@ -5,16 +5,9 @@ $pagina = 'login'; $titulo = 'Ingresar'; require __DIR__ . '/partials/head.php';
 <div class="logo-icon login-logo"><img src="<?= BASE ?>/public/img/logo-uniformate-web.png" alt="Logo UniFormate"></div>
 <h1>UniFormate</h1>
 
-<div class="form-group"><label for="rol-select">Ingresar como</label>
-<select id="rol-select">
- <option value="Cliente">Aprendiz / Usuario</option>
- <option value="Empresa">Empresa</option>
- <option value="Administrador">Administrador</option>
-</select></div>
-
-<div class="tabs auth-tabs"><button class="btn btn-sm btn-light" type="button" data-tab="login">Ingresar</button><button class="btn btn-sm btn-light" type="button" data-tab="reg">Crear cuenta</button></div>
+<div class="tabs auth-tabs"><button class="btn btn-sm btn-light" type="button" data-tab="login">Ingresar</button><button class="btn btn-sm btn-light" type="button" data-tab="reg">Crear cuenta</button><button class="btn btn-sm btn-light" type="button" data-tab="emp">Soy una empresa</button></div>
 <p class="error-message" id="l-err" role="alert"></p>
-
+<p class="error-message" id="l-err" role="alert"></p>
 <form id="login-form" novalidate>
 <div class="form-group"><label for="l-mail">Correo</label><input id="l-mail" type="email" autocomplete="username" placeholder="usuario@correo.com"></div>
 <div class="form-group"><label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password"></div>
@@ -29,7 +22,6 @@ $pagina = 'login'; $titulo = 'Ingresar'; require __DIR__ . '/partials/head.php';
 
 <form id="emp-form" novalidate hidden>
 <div class="form-group"><label for="e-empresa">Nombre de la empresa</label><input id="e-empresa" maxlength="100"></div>
-<div class="form-group"><label for="e-nit">NIT</label><input id="e-nit" maxlength="30" placeholder="900111222-3"></div>
 <div class="form-group"><label for="e-ubic">Ubicación</label><input id="e-ubic" maxlength="150" placeholder="Bogotá - Chapinero"></div>
 <div class="form-group"><label for="e-wa">WhatsApp (10 dígitos)</label><input id="e-wa" type="tel" maxlength="10" inputmode="numeric"></div>
 <div class="form-group"><label for="e-nombre">Nombre del responsable</label><input id="e-nombre" autocomplete="name" maxlength="100"></div>

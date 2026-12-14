@@ -14,7 +14,7 @@ class Producto
 
     private const SELECT = 'SELECT p.id_producto AS id, p.id_empresa AS empresaId, e.nombre_empresa AS empresa, p.id_categoria AS categoriaId,
         p.prenda, p.programa, p.nombre_producto AS nombre, p.descripcion, p.talla, p.genero, p.precio, p.tela, p.calidad,
-        p.disponibilidad AS disponible
+        p.disponibilidad AS disponible, p.descontinuado
         FROM producto p INNER JOIN empresa e ON e.id_empresa = p.id_empresa';
 
     public function __construct(private PDO $pdo) {}
@@ -26,13 +26,19 @@ class Producto
         $r['categoriaId'] = (int)$r['categoriaId'];
         $r['precio'] = (float)$r['precio'];
         $r['disponible'] = (int)$r['disponible'];
+        $r['descontinuado'] = (int)$r['descontinuado'];
         return $r;
     }
 
+    // Prendas que se muestran. Las descontinuadas NUNCA aparecen aquí: siguen guardadas en la base de datos.
     public function listar(array $f = []): array
-    {        // Catálogo público: solo empresas activas y prendas disponibles. Panel (todos): todo lo de la empresa.
-        $where = empty($f['todos']) ? ['e.estado = 1', 'p.disponibilidad = 1'] : ['1 = 1'];
+    {
+        $where = ['p.descontinuado = 0'];
         $p = [];
+        if (empty($f['todos'])) { // catálogo público: solo empresas activas y prendas disponibles
+            $where[] = 'e.estado = 1';
+            $where[] = 'p.disponibilidad = 1';
+        }
         if (!empty($f['empresa'])) {
             $where[] = 'p.id_empresa = ?';
             $p[] = (int)$f['empresa'];
@@ -61,6 +67,14 @@ class Producto
         $s->execute([$id]);
         $r = $s->fetch();
         return $r ? $this->normalizar($r) : null;
+    }
+
+    // ¿Ya existe esa prenda para esa empresa y programa? (incluye las descontinuadas: la clave única las cuenta)
+    public function existe(int $empresa, string $prenda, string $programa): ?array
+    {
+        $s = $this->pdo->prepare('SELECT id_producto, descontinuado FROM producto WHERE id_empresa = ? AND prenda = ? AND programa = ?');
+        $s->execute([$empresa, $prenda, $programa]);
+        return $s->fetch() ?: null;
     }
 
     private function armar(array $d): array
@@ -94,16 +108,51 @@ class Producto
         $this->pdo->prepare('UPDATE producto SET ' . implode(' = ?, ', $cols) . ' = ? WHERE id_producto = ?')->execute($vals);
     }
 
-    public function eliminar(int $id): void
+    // Baja lógica: la prenda NO se borra. Queda descontinuada y se anota en producto_descontinuado.
+    public function descontinuar(int $id, ?int $idUsuario, string $motivo = ''): void
     {
         $this->pdo->beginTransaction();
         try {
-            $this->pdo->prepare('DELETE FROM detalle_comparacion WHERE id_producto = ?')->execute([$id]);
-            $this->pdo->prepare('DELETE FROM producto WHERE id_producto = ?')->execute([$id]);
+            $this->pdo->prepare('UPDATE producto SET descontinuado = 1, disponibilidad = 0 WHERE id_producto = ?')->execute([$id]);
+            $this->pdo->prepare('INSERT INTO producto_descontinuado (id_producto, id_usuario, motivo) VALUES (?, ?, ?)')
+                ->execute([$id, $idUsuario, $motivo !== '' ? $motivo : null]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
         }
+    }
+
+    public function restaurar(int $id): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('UPDATE producto SET descontinuado = 0, disponibilidad = 1 WHERE id_producto = ?')->execute([$id]);
+            $this->pdo->prepare('UPDATE producto_descontinuado SET restaurado_en = NOW() WHERE id_producto = ? AND restaurado_en IS NULL')->execute([$id]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    // Prendas descontinuadas que siguen sin restaurarse (de una empresa o de todas)
+    public function listarDescontinuados(?int $empresa = null): array
+    {
+        $sql = "SELECT p.id_producto AS id, e.nombre_empresa AS empresa, p.prenda, p.programa, p.precio, p.tela, p.calidad,
+                       d.motivo, DATE_FORMAT(d.fecha, '%d/%m/%Y %H:%i') AS fecha, u.nombre AS por
+                  FROM producto_descontinuado d
+                  INNER JOIN producto p ON p.id_producto = d.id_producto
+                  INNER JOIN empresa e ON e.id_empresa = p.id_empresa
+                  LEFT JOIN usuario u ON u.id_usuario = d.id_usuario
+                 WHERE d.restaurado_en IS NULL" . ($empresa ? ' AND p.id_empresa = ?' : '') . '
+                 ORDER BY d.fecha DESC';
+        $s = $this->pdo->prepare($sql);
+        $s->execute($empresa ? [$empresa] : []);
+        return array_map(function ($r) {
+            $r['id'] = (int)$r['id'];
+            $r['precio'] = (float)$r['precio'];
+            return $r;
+        }, $s->fetchAll());
     }
 }

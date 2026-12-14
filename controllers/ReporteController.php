@@ -73,7 +73,7 @@ class ReporteController
                        COUNT(DISTINCT cm.id_usuario) AS aprendices,
                        MAX(cm.fecha_comparacion) AS ultima,
                        (SELECT ROUND(AVG(c.puntuacion), 1) FROM calificacion c
-                         WHERE c.id_empresa = e.id_empresa) AS calificacion
+                         WHERE c.id_empresa = e.id_empresa AND c.eliminada = 0) AS calificacion
                   FROM comparacion cm
                   INNER JOIN detalle_comparacion d ON d.id_comparacion = cm.id_comparacion
                   INNER JOIN producto p ON p.id_producto = d.id_producto
@@ -106,7 +106,7 @@ class ReporteController
         $prenda = limpiar($_GET['prenda'] ?? '', 50);
         $programa = limpiar($_GET['programa'] ?? '', 50);
 
-        $where = ['p.disponibilidad = 1', 'e.estado = 1'];
+        $where = ['p.disponibilidad = 1', 'p.descontinuado = 0', 'e.estado = 1'];
         $params = [];
         if ($prenda !== '') {
             $where[] = 'p.prenda = ?';
@@ -127,7 +127,7 @@ class ReporteController
                           FROM producto p2
                           INNER JOIN empresa e2 ON e2.id_empresa = p2.id_empresa
                          WHERE p2.prenda = p.prenda AND p2.programa = p.programa
-                           AND p2.disponibilidad = 1 AND e2.estado = 1
+                           AND p2.disponibilidad = 1 AND p2.descontinuado = 0 AND e2.estado = 1
                          ORDER BY p2.precio ASC, e2.nombre_empresa ASC
                          LIMIT 1) AS mas_economica
                   FROM producto p
@@ -159,11 +159,11 @@ class ReporteController
         ];
         $sql = 'SELECT e.nombre_empresa AS empresa, e.direccion AS ubicacion,
                        (SELECT COUNT(*) FROM producto x
-                         WHERE x.id_empresa = e.id_empresa AND x.disponibilidad = 1) AS prendas,
+                         WHERE x.id_empresa = e.id_empresa AND x.disponibilidad = 1 AND x.descontinuado = 0) AS prendas,
                        (SELECT ROUND(AVG(c.puntuacion), 1) FROM calificacion c
-                         WHERE c.id_empresa = e.id_empresa) AS calificacion,
+                         WHERE c.id_empresa = e.id_empresa AND c.eliminada = 0) AS calificacion,
                        (SELECT COUNT(*) FROM calificacion c
-                         WHERE c.id_empresa = e.id_empresa) AS resenas,
+                         WHERE c.id_empresa = e.id_empresa AND c.eliminada = 0) AS resenas,
                        e.dias_entrega AS entrega,
                        (SELECT COUNT(DISTINCT d.id_comparacion)
                           FROM detalle_comparacion d
@@ -231,8 +231,8 @@ class ReporteController
     private static function opciones(PDO $pdo): array
     {
         return [
-            'prendas' => $pdo->query('SELECT DISTINCT prenda FROM producto ORDER BY prenda')->fetchAll(PDO::FETCH_COLUMN),
-            'programas' => $pdo->query('SELECT DISTINCT programa FROM producto ORDER BY programa')->fetchAll(PDO::FETCH_COLUMN),
+            'prendas' => $pdo->query('SELECT DISTINCT prenda FROM producto WHERE descontinuado = 0 ORDER BY prenda')->fetchAll(PDO::FETCH_COLUMN),
+            'programas' => $pdo->query('SELECT DISTINCT programa FROM producto WHERE descontinuado = 0 ORDER BY programa')->fetchAll(PDO::FETCH_COLUMN),
         ];
     }
 

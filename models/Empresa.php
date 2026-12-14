@@ -5,13 +5,16 @@ class Empresa
     public const CAMPOS = [
         'nombre' => 'nombre_empresa', 'slogan' => 'slogan', 'ubicacion' => 'direccion',
         'whatsapp' => 'whatsapp', 'telefono' => 'telefono', 'correo' => 'correo', 'nit' => 'nit',
-        'descripcion' => 'descripcion', 'entrega' => 'dias_entrega', 'estado' => 'estado', 'id_usuario' => 'id_usuario'
+        'descripcion' => 'descripcion', 'entrega' => 'dias_entrega', 'estado' => 'estado', 'id_usuario' => 'id_usuario',
+        'horario' => 'horario', 'metodo_pago' => 'metodo_pago', 'foto_local' => 'foto_local', 'maps_url' => 'maps_url'
     ];
 
+    // Las reseñas ocultas (eliminada = 1) no cuentan en el promedio
     private const SELECT = 'SELECT e.id_empresa AS id, e.nombre_empresa AS nombre, e.slogan, e.direccion AS ubicacion,
-        e.whatsapp, e.telefono, e.correo, e.nit, e.descripcion, e.dias_entrega AS entrega, e.estado, e.id_usuario,
+        e.whatsapp, e.telefono, e.correo, e.nit, e.descripcion, e.horario, e.metodo_pago, e.foto_local, e.maps_url,
+        e.dias_entrega AS entrega, e.estado, e.id_usuario,
         ROUND(AVG(c.puntuacion), 1) AS calificacion, COUNT(c.id_calificacion) AS n_resenas
-        FROM empresa e LEFT JOIN calificacion c ON c.id_empresa = e.id_empresa';
+        FROM empresa e LEFT JOIN calificacion c ON c.id_empresa = e.id_empresa AND c.eliminada = 0';
 
     public function __construct(private PDO $pdo) {}
 
@@ -82,14 +85,14 @@ class Empresa
         $this->pdo->prepare('UPDATE empresa SET ' . implode(' = ?, ', $cols) . ' = ? WHERE id_empresa = ?')->execute($vals);
     }
 
+    // Baja lógica: la empresa NO se borra. Queda inactiva (deja de verse en la página) junto con su usuario;
+    // sus prendas, reseñas y comparaciones se conservan. Se reactiva editándola (Activa = Sí).
     public function eliminar(int $id): void
     {
         $this->pdo->beginTransaction();
         try {
-            $this->pdo->prepare('DELETE FROM detalle_comparacion WHERE id_producto IN (SELECT id_producto FROM producto WHERE id_empresa = ?)')->execute([$id]);
-            $this->pdo->prepare('DELETE FROM producto WHERE id_empresa = ?')->execute([$id]);
-            $this->pdo->prepare('DELETE FROM calificacion WHERE id_empresa = ?')->execute([$id]);
-            $this->pdo->prepare('DELETE FROM empresa WHERE id_empresa = ?')->execute([$id]);
+            $this->pdo->prepare("UPDATE usuario SET estado = 0 WHERE rol = 'Empresa' AND id_usuario = (SELECT id_usuario FROM empresa WHERE id_empresa = ?)")->execute([$id]);
+            $this->pdo->prepare('UPDATE empresa SET estado = 0 WHERE id_empresa = ?')->execute([$id]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();

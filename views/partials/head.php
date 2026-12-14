@@ -26,6 +26,6 @@ if ($pagina === 'login' && $u) {
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="<?= BASE ?>/css/styles.css">
 <link rel="stylesheet" href="<?= BASE ?>/css/extras.css">
-<link rel="stylesheet" href="<?= BASE ?>/css/ui.css?v=<?= @filemtime(__DIR__ . '/../../css/ui.css') ?>"></head></body>
-<body data-page="<?= h($pagina) ?>">
+<link rel="stylesheet" href="<?= BASE ?>/css/ui.css?v=<?= @filemtime(__DIR__ . '/../../css/ui.css') ?>">
+<link rel="stylesheet" href="<?= BASE ?>/css/tema.css?v=<?= @filemtime(__DIR__ . '/../../css/tema.css') ?>"></head><body data-page="<?= h($pagina) ?>">
 <script>window.UF = <?= json_encode(['base' => BASE, 'user' => $u], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;</script>

@@ -1,17 +1,17 @@
 {
   "CSS-002": {
-    "occurrences": 2485,
+    "occurrences": 2600,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-09-21T04:26:11.543Z",
-    "last_seen": "2026-11-27T13:12:42.915Z"
+    "last_seen": "2026-12-07T04:45:01.639Z"
   },
   "CSS-003": {
-    "occurrences": 80,
+    "occurrences": 84,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-09-21T04:31:28.781Z",
-    "last_seen": "2026-11-27T13:12:42.922Z"
+    "last_seen": "2026-12-07T04:43:04.681Z"
   },
   "HTML-002": {
     "occurrences": 1,
@@ -21,66 +21,66 @@
     "last_seen": "2026-09-21T05:30:45.424Z"
   },
   "SEC-004": {
-    "occurrences": 1435,
+    "occurrences": 1916,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T03:10:13.349Z",
-    "last_seen": "2026-12-01T03:13:15.190Z"
+    "last_seen": "2026-12-10T04:37:40.508Z"
   },
   "CC-004": {
-    "occurrences": 149,
+    "occurrences": 197,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T03:10:13.350Z",
-    "last_seen": "2026-12-01T03:13:15.195Z"
+    "last_seen": "2026-12-10T04:37:40.516Z"
   },
   "CC-001": {
-    "occurrences": 142,
+    "occurrences": 193,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T03:10:13.359Z",
-    "last_seen": "2026-12-01T03:13:15.203Z"
+    "last_seen": "2026-12-10T04:37:40.522Z"
   },
   "CSS-001": {
-    "occurrences": 411,
+    "occurrences": 520,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T03:11:38.656Z",
-    "last_seen": "2026-12-01T03:06:30.934Z"
+    "last_seen": "2026-12-10T04:33:43.170Z"
   },
   "REACT-003": {
-    "occurrences": 1120,
+    "occurrences": 1452,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-07T05:27:19.199Z",
-    "last_seen": "2026-12-01T03:13:15.192Z"
+    "last_seen": "2026-12-10T04:37:40.511Z"
   },
   "JS-002": {
-    "occurrences": 114,
+    "occurrences": 136,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-09T03:08:10.582Z",
-    "last_seen": "2026-12-01T03:13:15.047Z"
+    "last_seen": "2026-12-10T04:37:40.375Z"
   },
   "ASYNC-001": {
-    "occurrences": 730,
+    "occurrences": 1056,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-10-12T00:06:42.491Z",
-    "last_seen": "2026-12-01T03:13:15.175Z"
+    "last_seen": "2026-12-10T04:37:40.488Z"
   },
   "PERF-002": {
-    "occurrences": 349,
+    "occurrences": 500,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-11-25T19:18:42.231Z",
-    "last_seen": "2026-12-01T03:13:15.178Z"
+    "last_seen": "2026-12-10T04:37:40.493Z"
   },
   "JS-001": {
-    "occurrences": 81,
+    "occurrences": 111,
     "confidence": 1,
     "mastered_explicitly": false,
     "first_seen": "2026-11-25T19:18:42.367Z",
-    "last_seen": "2026-12-01T03:13:15.196Z"
+    "last_seen": "2026-12-10T04:37:40.519Z"
   }
 }
