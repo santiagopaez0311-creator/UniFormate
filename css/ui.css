@@ -220,3 +220,13 @@ body[data-page="nosotros"] main :is(.hero-grid,.about-grid,.two-col){align-items
 .ficha-hint{margin-top:16px;padding:12px 16px;border-radius:12px;border:1px dashed rgba(57,169,0,.5);background:rgba(57,169,0,.06)}
 @media (max-width:820px){.ficha{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ficha,.ficha-foto::before{animation:none}}
+
+
+/* ===== Ventanas de aviso y confirmación (reemplazan alert / confirm del navegador) ===== */
+.aviso-acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.aviso-acciones .btn{min-width:130px;margin:0}
+.aviso-acciones [hidden]{display:none !important}
+/* acciones delicadas (desactivar, eliminar): todo en rojo */
+.aviso-box.peligro .aviso-icono{background:linear-gradient(135deg,#e5484d,#b4232a)}
+.aviso-box.peligro .aviso-icono::before,.aviso-box.peligro .aviso-icono::after{border-color:#e5484d}
+.aviso-box.peligro h3{color:#d13438 !important}

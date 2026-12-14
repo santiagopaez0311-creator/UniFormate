@@ -21,6 +21,34 @@ const api=async(file,{method='GET',query,body}={})=>{
  return j.data;
 };
 
+/* ===== Ventanas de aviso y confirmación (reemplazan a alert / confirm del navegador) ===== */
+let _uf=null,_cola=Promise.resolve();
+const _ventana=o=>new Promise(res=>{
+ if(!_uf){
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="uf-dlg" class="perfil-dlg aviso-dlg"><div class="perfil-lado izq" aria-hidden="true"><i class="fa-solid fa-shirt"></i><i class="fa-solid fa-scissors"></i><i class="fa-solid fa-tags"></i></div><div class="perfil-lado der" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-user-graduate"></i><i class="fa-solid fa-shield-halved"></i></div><div class="aviso-box" id="uf-box"><div class="aviso-icono" id="uf-ico"></div><h3 id="uf-tit"></h3><p id="uf-txt"></p><div class="aviso-acciones"><button class="btn btn-light" type="button" id="uf-no"></button><button class="btn" type="button" id="uf-si"></button></div></div></dialog>`);
+  _uf=$('#uf-dlg');
+  $('#uf-si').onclick=()=>_uf.close('si');
+  $('#uf-no').onclick=()=>_uf.close('no');
+  _uf.addEventListener('click',e=>{if(e.target===_uf)_uf.close('no')});   // clic en el fondo = cancelar
+ }
+ $('#uf-box').classList.toggle('peligro',!!o.peligro);
+ $('#uf-ico').innerHTML=`<i class="fa-solid ${o.icono}"></i>`;
+ $('#uf-tit').textContent=o.titulo;$('#uf-txt').textContent=o.texto;
+ const si=$('#uf-si'),no=$('#uf-no');
+ si.textContent=o.aceptar;si.className='btn '+(o.peligro?'btn-danger':'btn-primary');
+ no.textContent=o.cancelar||'';no.hidden=!o.cancelar;
+ _uf.returnValue='';
+ _uf.addEventListener('close',()=>res(_uf.returnValue==='si'),{once:true});
+ _uf.showModal();
+ (o.cancelar&&o.peligro?no:si).focus();   // en acciones delicadas el foco queda en "Cancelar"
+});
+// Van en fila: nunca se abren dos ventanas a la vez
+const _mostrar=o=>{const p=_cola.then(()=>_ventana(o));_cola=p.catch(()=>{});return p};
+const avisar=(texto,titulo='Aviso',icono='fa-circle-info')=>_mostrar({icono,titulo,texto,aceptar:'Entendido'});
+const confirmar=(texto,{titulo='Confirma la acción',aceptar='Aceptar',cancelar='Cancelar',peligro=false}={})=>
+ _mostrar({icono:peligro?'fa-triangle-exclamation':'fa-circle-question',titulo,texto,aceptar,cancelar,peligro});
+
+
 /* ===== Tema claro / oscuro ===== */
 const root=document.documentElement;
 const paint=t=>{root.dataset.theme=t;document.querySelectorAll('#theme i').forEach(i=>i.className='fa-solid '+(t==='dark'?'fa-sun':'fa-moon'))};
@@ -79,7 +107,7 @@ if(u){
   try{const d=await api('auth',{query:{accion:'perfil'}});
    $('#p-nombre').value=d.nombre;$('#p-mail').value=d.correo;$('#p-tel').value=d.telefono||'';
    $('#p-new').value='';$('#p-pass').value='';dlg.showModal()}
-  catch(x){alert(x.message)}};
+  catch(x){avisar(x.message,'Algo salió mal','fa-circle-exclamation')}};
  // Cerrar: botón "Cerrar" o clic en el fondo (Esc también funciona)
  dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('#perfil-cerrar'))dlg.close()});
  $('#perfil-form').onsubmit=async e=>{e.preventDefault();pe.textContent='';
@@ -93,7 +121,7 @@ if(u){
  if(bor)bor.onclick=async()=>{pe.textContent='';
   const p=$('#p-pass').value;
   if(!p)return pe.textContent='Escribe tu contraseña actual para eliminar tu cuenta.';
-  if(!confirm('¿Eliminar tu cuenta definitivamente? También se borrarán tus reseñas.'))return;
+  if(!await confirmar('Tu cuenta quedará desactivada y ya no podrás iniciar sesión. Tus reseñas se conservan.',{titulo:'Desactivar mi cuenta',aceptar:'Desactivar',peligro:true}))return;
   try{await api('auth',{method:'POST',query:{accion:'eliminar_cuenta'},body:{contrasena_actual:p}});location.href=VIEW('index')}
   catch(x){pe.textContent=x.message}};
 }
@@ -118,7 +146,7 @@ function crud(el,o){
   else if(a==='cancel')f.hidden=true;
   else if(a==='edit'){const r=rows.find(x=>x.id===id);editing=id;f.hidden=false;o.fields.forEach(c=>f.elements[c.k].value=c.type==='password'?'':(r[c.k]??''))}
   else if(a.startsWith('x-')){const x=o.extra.find(z=>'x-'+z.id===a);try{await x.run(id);await draw(x.ok||'Listo.',true)}catch(x2){await draw(x2.message)}}
-  else if(a==='del'&&confirm(o.delMsg||'¿Eliminar este registro?')){
+  else if(a==='del'&&await confirmar(o.delMsg||'¿Eliminar este registro?',{titulo:'Confirma la acción',aceptar:o.delLabel||'Eliminar',peligro:true})){
    try{await o.remove(id);await draw(o.delOk||'Registro eliminado.',true)}catch(x){await draw(x.message)}}
  };
  el.onsubmit=async e=>{
@@ -169,7 +197,7 @@ const PG={
    }catch(x){box.innerHTML=`<p class="no-results">${esc(x.message)}</p>`}
   };
   box.onchange=e=>{const c=+e.target.dataset.c;if(!c)return;
-   if(e.target.checked){if(sel.length>=4){e.target.checked=false;return alert('Puedes comparar máximo 4 empresas.')}sel.push(c)}else sel=sel.filter(x=>x!==c);
+   if(e.target.checked){if(sel.length>=4){e.target.checked=false;return avisar('Puedes comparar máximo 4 empresas a la vez.','Límite alcanzado','fa-scale-balanced')}sel.push(c)}else sel=sel.filter(x=>x!==c);
    sessionStorage.setItem('uf_cmp',JSON.stringify(sel));bar()};
   let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(draw,250)};pr.onchange=draw;
   document.addEventListener('uf-search',e=>{q.value=e.detail;draw()});
@@ -242,7 +270,7 @@ ${e.metodo_pago?`<p><i class="fa-solid fa-wallet"></i><span>${esc(e.metodo_pago)
   };
   out.onclick=e=>{const b=e.target.closest('[data-ficha]');if(b)ficha(+b.dataset.ficha)};
   chips.onchange=e=>{const c=+e.target.dataset.c;if(!c)return;
-   if(e.target.checked){if(sel.length>=4){e.target.checked=false;return alert('Puedes comparar máximo 4 empresas.')}sel.push(c)}else sel=sel.filter(x=>x!==c);
+   if(e.target.checked){if(sel.length>=4){e.target.checked=false;return avisar('Puedes comparar máximo 4 empresas a la vez.','Límite alcanzado','fa-scale-balanced')}sel.push(c)}else sel=sel.filter(x=>x!==c);
    save();table()};
   table();
  },
@@ -285,7 +313,7 @@ ${e.metodo_pago?`<p><i class="fa-solid fa-wallet"></i><span>${esc(e.metodo_pago)
   $('#cards').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
    if(b.dataset.e)return editar(+b.dataset.e);
    const id=+b.dataset.d;
-   if(id&&confirm('¿Eliminar esta reseña?')){try{await api('calificaciones',{method:'DELETE',query:{id}});if(editId===id)salir();list()}catch(x){alert(x.message)}}};
+   if(id&&await confirmar('Tu reseña dejará de verse, pero se conserva en la base de datos.',{titulo:'Eliminar reseña',aceptar:'Eliminar',peligro:true})){try{await api('calificaciones',{method:'DELETE',query:{id}});if(editId===id)salir();list()}catch(x){avisar(x.message,'Algo salió mal','fa-circle-exclamation')}}};
   await list();
   if(!esCliente){
    $('#form-box').innerHTML=u?'<p>Solo los aprendices (rol Cliente) pueden dejar reseñas.</p>':`<p><a href="${VIEW('login')}">Inicia sesión</a> para dejar tu reseña.</p>`;return}
@@ -328,10 +356,10 @@ ${e.metodo_pago?`<p><i class="fa-solid fa-wallet"></i><span>${esc(e.metodo_pago)
    fields:[...(own?[]:[{k:'empresaId',label:'Empresa',options:empOpts,num:1}]),{k:'prenda',label:'Prenda',options:opt(PRENDAS)},{k:'programa',label:'Programa',options:opt(PROGS)},{k:'precio',label:'Precio (COP)',type:'number',num:1},{k:'tela',label:'Tela'},{k:'calidad',label:'Calidad',options:opt(CALIDADES)},{k:'talla',label:'Talla',opt:1},{k:'disponible',label:'Disponible',options:YN,num:1}],
    add:true,edit:true,del:true,
    save:(v,id)=>api('productos',{method:id?'PUT':'POST',query:id?{id}:{},body:v}),
-   remove:id=>{const m=prompt('Motivo (opcional):','');return api('productos',{method:'DELETE',query:{id,motivo:m||''}})},delLabel:'Descontinuar',delMsg:'¿Descontinuar esta prenda? Dejará de verse en la página, pero se conserva en la base de datos.',delOk:'Prenda descontinuada.'};
+   remove:id=>api('productos',{method:'DELETE',query:{id}}),delLabel:'Descontinuar',delMsg:'¿Descontinuar esta prenda? Dejará de verse en la página, pero se conserva en la base de datos.',delOk:'Prenda descontinuada.'};
 
      const desc={title:'Prendas descontinuadas',load:()=>api('productos',{query:{descontinuados:1}}),
-   cols:[{label:'Empresa',fmt:r=>esc(r.empresa)},{k:'prenda',label:'Prenda'},{k:'programa',label:'Programa'},{label:'Precio',fmt:r=>money(r.precio)},{k:'motivo',label:'Motivo'},{k:'fecha',label:'Fecha'},{k:'por',label:'Por'}],
+   cols:[{label:'Empresa',fmt:r=>esc(r.empresa)},{k:'prenda',label:'Prenda'},{k:'programa',label:'Programa'},{label:'Precio',fmt:r=>money(r.precio)},{k:'fecha',label:'Fecha'},{k:'por',label:'Por'}],
    fields:[],extra:[{id:'restaurar',label:'Restaurar',ok:'Prenda restaurada.',run:id=>api('productos',{method:'POST',query:{accion:'restaurar',id}})}]};
 
     const empBase=[{k:'nombre',label:'Nombre'},{k:'slogan',label:'Eslogan',opt:1},{k:'ubicacion',label:'Ubicación'},{k:'whatsapp',label:'WhatsApp (10 dígitos)'},{k:'telefono',label:'Teléfono'},{k:'correo',label:'Correo',type:'email',opt:1},{k:'entrega',label:'Días de entrega',type:'number'},{k:'descripcion',label:'Descripción',opt:1},{k:'horario',label:'Horario de atención',opt:1},{k:'metodo_pago',label:'Métodos de pago (ej: Efectivo, Nequi, transferencia)',opt:1},{k:'foto_local',label:'Foto del local (archivo en public/img/empresas, ej: mi-local.jpg)',opt:1},{k:'maps_url',label:'Enlace de Google Maps (opcional, el corto de Compartir)',opt:1}];
